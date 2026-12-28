@@ -395,6 +395,9 @@
       }
     }
     document.getElementById("liveProofBtn").addEventListener("click", pullLiveBackendProof);
+    // Auto-poll live backend proof on load and every 15s (real-time status)
+    pullLiveBackendProof();
+    setInterval(() => { if (!estop) pullLiveBackendProof(); }, 15000);
   </script>
 </body>
 </html>

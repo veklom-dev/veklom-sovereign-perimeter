@@ -280,11 +280,18 @@ export class WindowsHostTelemetrySampler {
   private prevProcHrNs = process.hrtime.bigint();
   private lastProcCpuPct = 0;
   private readonly eld: IntervalHistogram;
+  private lastEldResetMs = Date.now();
+  private lastEventLoopLagMs = 0;
+  private lastEventLoopMeanMs = 0;
 
   constructor() {
     this.prevCpuTotals = this.readCpuTotals();
     this.eld = monitorEventLoopDelay({ resolution: 20 });
     this.eld.enable();
+    queueMicrotask(() => {
+      this.eld.reset();
+      this.lastEldResetMs = Date.now();
+    });
   }
 
   private readCpuTotals(): CpuTimesSnapshot {
@@ -337,14 +344,24 @@ export class WindowsHostTelemetrySampler {
     // Bound process memory budget (512 MB cgroup-equivalent budget for the Node server)
     const processBudgetUtilPct = Number(Math.min(100, (processRssMb / 512) * 100).toFixed(2));
 
-    const p99Ns = Number.isFinite(this.eld.percentile(99)) ? this.eld.percentile(99) : 0;
-    const meanNs = Number.isFinite(this.eld.mean) ? this.eld.mean : 0;
-    const eventLoopLagMs = Number(Math.max(0, p99Ns / 1e6).toFixed(2));
-    const eventLoopMeanMs = Number(Math.max(0, meanNs / 1e6).toFixed(2));
+    const nowMs = Date.now();
+    if (this.eld.count > 0) {
+      const p99Ns = Number.isFinite(this.eld.percentile(99)) ? this.eld.percentile(99) : 0;
+      const meanNs = Number.isFinite(this.eld.mean) ? this.eld.mean : 0;
+      this.lastEventLoopLagMs = Number(Math.max(0, p99Ns / 1e6).toFixed(2));
+      this.lastEventLoopMeanMs = Number(Math.max(0, meanNs / 1e6).toFixed(2));
+      // Reset histogram on a rolling >=250ms window so transient startup/storm spikes decay cleanly
+      if (nowMs - this.lastEldResetMs >= 250) {
+        this.eld.reset();
+        this.lastEldResetMs = nowMs;
+      }
+    }
+    const eventLoopLagMs = this.lastEventLoopLagMs;
+    const eventLoopMeanMs = this.lastEventLoopMeanMs;
 
     const plane2Verdict = evaluatePlane2KernelWall({
       memoryUtilPct: processBudgetUtilPct,
-      psiFullAvg10: Number(Math.min(10, eventLoopLagMs / 250).toFixed(3)),
+      psiFullAvg10: Number(Math.min(10, eventLoopMeanMs / 250).toFixed(3)),
       deltaWsMbPerSec: 0,
       landlockLayers: 4,
     });
@@ -979,7 +996,8 @@ export class AdversarialGateController {
       signatureValid = false;
     }
 
-    const overallValid = canonicalJcsSha256Match && signatureValid;
+    const attestationAcceptable = rawAtt === null || attestationVerified;
+    const overallValid = canonicalJcsSha256Match && signatureValid && attestationAcceptable;
     return {
       status: overallValid ? 200 : 422,
       body: {
@@ -992,8 +1010,12 @@ export class AdversarialGateController {
         hardwareOriginAttested,
         attestationVerified,
         reason: overallValid
-          ? 'RFC 8785 JCS digest and cryptographic signature verified.'
-          : 'Signature verification failed (tampered receipt or wrong key).',
+          ? rawAtt === null
+            ? 'RFC 8785 JCS digest and cryptographic signature verified (no hardware attestation supplied).'
+            : 'RFC 8785 JCS digest, cryptographic signature, and hardware attestation verified.'
+          : !attestationAcceptable
+            ? 'Supplied hardware_origin_attestation could not be independently verified (fail-closed).'
+            : 'Signature verification failed (tampered receipt or wrong key).',
       },
     };
   }
@@ -1040,7 +1062,7 @@ export class AdversarialGateController {
         Number.isFinite(b.maxEventLoopLagMs) &&
         b.maxEventLoopLagMs > 0
           ? b.maxEventLoopLagMs
-          : 250;
+          : 500;
       const requestedMemoryMb =
         typeof b.requestedMemoryMb === 'number' &&
         Number.isFinite(b.requestedMemoryMb) &&

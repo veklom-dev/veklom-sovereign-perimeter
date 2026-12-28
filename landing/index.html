@@ -140,37 +140,24 @@
     </section>
 
     <section>
-      <h2 data-i18n="simTitle">Live A/B Simulation — Without Dome vs. With 5-Plane Protective Dome</h2>
-      <p class="sub" data-i18n="simSub">No typing, no setup. Watch the exact difference side by side at 60 FPS — then hit Trigger Attack Storm or E-STOP (HTTP 423).</p>
-      <div style="background:#0a0f18;border:1px solid var(--border);border-radius:14px;padding:18px;">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-          <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button class="sim-btn ab-tab" type="button" data-ab="replay" style="padding:8px 13px;font-size:12px;border-color:#22d3ee;color:#05080d;background:#22d3ee;font-weight:700;">A/B 1: Replay Attack Storm</button>
-            <button class="sim-btn ab-tab" type="button" data-ab="forged" style="padding:8px 13px;font-size:12px;">A/B 2: Forged Attestation</button>
-            <button class="sim-btn ab-tab" type="button" data-ab="sigkill" style="padding:8px 13px;font-size:12px;">A/B 3: SIGKILL Crash Recovery</button>
-          </div>
-          <div style="display:flex;gap:8px;">
-            <button id="burstBtn" type="button" style="padding:8px 14px;border-radius:7px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.14);color:#38bdf8;font-size:12px;font-weight:700;cursor:pointer;">Trigger Attack Storm</button>
-            <button id="estopBtn" type="button" style="padding:8px 14px;border-radius:7px;border:1px solid rgba(239,68,68,0.55);background:rgba(239,68,68,0.18);color:#f87171;font-size:12px;font-weight:700;cursor:pointer;">E-STOP (HTTP 423)</button>
-          </div>
+      <h2 data-i18n="simTitle">5-Plane Cyber-Physical Defense Dome — Live Threat Interception</h2>
+      <p class="sub" data-i18n="simSub">Click any attack vector below. Watch incoming probes hit all 5 concentric defense rings and fail closed in real time.</p>
+      <div style="background:#080c14;border:1px solid var(--border);border-radius:14px;padding:18px;display:grid;grid-template-columns:1.35fr 0.85fr;gap:16px;align-items:stretch;">
+        <div style="position:relative;background:#04060b;border:1px solid rgba(56,189,248,0.22);border-radius:12px;overflow:hidden;min-height:310px;">
+          <canvas id="domeRadar" width="600" height="320" style="width:100%;height:100%;display:block;"></canvas>
+          <div id="domeHud" style="position:absolute;top:10px;left:12px;font-family:ui-monospace,monospace;font-size:11px;color:#67e8f9;background:rgba(4,6,11,0.78);padding:4px 8px;border-radius:6px;border:1px solid rgba(34,211,238,0.25);">DOME ARMED · 0 BREACHES · 0 INTERCEPTS</div>
         </div>
-
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-          <div style="background:#05080f;border:1px solid rgba(239,68,68,0.28);border-radius:10px;padding:10px;">
-            <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#f87171;margin-bottom:6px;">A · WITHOUT DOME (PAIN)</div>
-            <canvas id="canvasPain" width="480" height="210" style="width:100%;height:auto;display:block;border-radius:6px;background:#04060b;"></canvas>
-            <div id="statPain" style="margin-top:8px;font-family:ui-monospace,monospace;font-size:11px;color:#fca5a5;border:1px solid rgba(239,68,68,0.3);background:rgba(239,68,68,0.08);padding:5px 9px;border-radius:6px;">A · LEGACY PERIMETER: 36.28 us p99 · duplicate effects leaking</div>
+        <div style="display:flex;flex-direction:column;gap:8px;justify-content:space-between;">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button class="sim-btn dome-btn" type="button" data-vec="valid" style="padding:10px 12px;font-size:13px;">Launch Valid Signed Request</button>
+            <button class="sim-btn dome-btn" type="button" data-vec="replay" style="padding:10px 12px;font-size:13px;">Launch Nonce Replay Attack</button>
+            <button class="sim-btn dome-btn" type="button" data-vec="forged" style="padding:10px 12px;font-size:13px;">Launch Forged Attestation (TPM)</button>
+            <button class="sim-btn dome-btn" type="button" data-vec="sigkill" style="padding:10px 12px;font-size:13px;">Inject SIGKILL Crash After Effect</button>
+            <button id="estopBtn" type="button" style="padding:10px 12px;font-size:13px;font-weight:700;border-radius:9px;border:1px solid rgba(239,68,68,0.55);background:rgba(239,68,68,0.16);color:#fca5a5;cursor:pointer;">Toggle E-STOP (HTTP 423)</button>
           </div>
-          <div style="background:#05080f;border:1px solid rgba(34,197,94,0.28);border-radius:10px;padding:10px;">
-            <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#22d3ee;margin-bottom:6px;">B · WITH DOME (VERIFIED ENGINE)</div>
-            <canvas id="canvasDome" width="480" height="210" style="width:100%;height:auto;display:block;border-radius:6px;background:#04060b;"></canvas>
-            <div id="statDome" style="margin-top:8px;font-family:ui-monospace,monospace;font-size:11px;color:#86efac;border:1px solid rgba(34,197,94,0.3);background:rgba(34,197,94,0.08);padding:5px 9px;border-radius:6px;">B · 5-PLANE DOME: 100 ns LUT · 0 duplicate effects · fail-closed</div>
+          <div id="domeFeed" style="background:#04060b;border:1px solid var(--border);border-radius:8px;padding:10px;font-family:ui-monospace,monospace;font-size:11px;color:#cbd5e1;height:110px;overflow-y:auto;line-height:1.5;">
+            <div style="color:#64748b;">[READY] Waiting for probe...</div>
           </div>
-        </div>
-
-        <div style="margin-top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#05080f;border:1px solid var(--border);border-radius:8px;padding:9px 12px;">
-          <code id="embedSnippet" style="font-size:12px;color:#cbd5e1;">&lt;veklom-agent-box cartridge="protective-dome-5plane" mode="watch" locale="en-CA"&gt;&lt;/veklom-agent-box&gt;</code>
-          <button id="copyEmbedBtn" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid var(--border);background:var(--panel-2);color:#e2e8f0;font-size:11px;font-weight:600;cursor:pointer;">Copy 1-Line Embed</button>
         </div>
       </div>
     </section>
@@ -257,161 +244,130 @@
       }
     };
 
-    const AB_MODES = {
-      replay: {
-        painLabel: "REPLAY LEAK",
-        domeLabel: "O_CREAT|O_EXCL",
-        painStat: (n) => `A · LEGACY PERIMETER: 36.28 us p99 · ${n} duplicate effects`,
-        domeStat: (b) => `B · 5-PLANE DOME: 100 ns LUT · ${b} replays blocked · 0 dupes`
-      },
-      forged: {
-        painLabel: "FORGED ACCEPTED",
-        domeLabel: "HTTP 422 GATE",
-        painStat: (n) => `A · NO ATTESTATION CHECK: ${n} forged quotes accepted`,
-        domeStat: (b) => `B · 5-PLANE DOME: ${b} forged quotes rejected (HTTP 422)`
-      },
-      sigkill: {
-        painLabel: "ORPHAN LOCK",
-        domeLabel: "ATOMIC WAL",
-        painStat: (n) => `A · DIRECT WRITE: ${n} torn/replayed states on crash`,
-        domeStat: (b) => `B · 5-PLANE DOME: 60/60 SIGKILL · ${b} retries blocked · 0 dupes`
-      }
+    const rCanvas = document.getElementById("domeRadar");
+    const rCtx = rCanvas.getContext("2d");
+    const RINGS = [
+      { r: 235, name: "P1 Edge" },
+      { r: 190, name: "P2 Kernel / WAL" },
+      { r: 145, name: "P3 MicroVM" },
+      { r: 100, name: "P4 Air-Gap" },
+      { r: 58,  name: "P5 PQC / Attest" }
+    ];
+    const CX = rCanvas.width / 2;
+    const CY = rCanvas.height - 28;
+    let estop = false;
+    let intercepts = 0;
+    let sweep = Math.PI;
+    const probes = [];
+    const flashes = [];
+
+    const VEC_META = {
+      valid:   { stopRing: -1, color: "#22c55e", log: "[200] ALLOW_VERIFIED · fresh nonce committed to WAL" },
+      replay:  { stopRing: 1,  color: "#ef4444", log: "[423] PERMIT_REPLAY_LOCKED · blocked at P2 (O_CREAT|O_EXCL)" },
+      forged:  { stopRing: 4,  color: "#ef4444", log: "[422] FAIL_CLOSED · forged TPM attestation rejected at P5" },
+      sigkill: { stopRing: 2,  color: "#f59e0b", log: "[REC] SIGKILL recovered · INDETERMINATE locked at P3 (0 dupes)" }
     };
 
-    let mode = "replay";
-    let estop = false;
-    let painHits = 0;
-    let domeBlocked = 0;
-    const pCanvas = document.getElementById("canvasPain");
-    const pCtx = pCanvas.getContext("2d");
-    const dCanvas = document.getElementById("canvasDome");
-    const dCtx = dCanvas.getContext("2d");
+    function addLog(text, color) {
+      const feed = document.getElementById("domeFeed");
+      const line = document.createElement("div");
+      line.style.color = color;
+      line.textContent = text;
+      feed.prepend(line);
+      while (feed.children.length > 8) feed.removeChild(feed.lastChild);
+    }
 
-    const painDots = [];
-    const domeDots = [];
+    function fireProbe(type) {
+      const angle = Math.PI + 0.18 + Math.random() * (Math.PI - 0.36);
+      const startR = 275;
+      const meta = estop ? { stopRing: 0, color: "#ef4444", log: "[423] E-STOP ACTIVE · halted at P1 Edge" } : VEC_META[type];
+      probes.push({ angle, r: startR, targetR: meta.stopRing >= 0 ? RINGS[meta.stopRing].r : 8, color: meta.color, stopRing: meta.stopRing, log: meta.log, done: false });
+    }
 
-    function spawnDot(arr, hostile) {
-      arr.push({
-        x: 6,
-        y: 28 + Math.random() * 154,
-        vx: (hostile ? 2.1 : 1.7) + Math.random() * 1.1,
-        hostile,
-        blocked: false,
-        counted: false
+    function drawFrame() {
+      rCtx.clearRect(0, 0, rCanvas.width, rCanvas.height);
+
+      // Rotating radar sweep
+      sweep += 0.018;
+      if (sweep > Math.PI * 2) sweep = Math.PI;
+      rCtx.save();
+      rCtx.beginPath();
+      rCtx.moveTo(CX, CY);
+      rCtx.arc(CX, CY, 240, sweep - 0.25, sweep);
+      rCtx.closePath();
+      rCtx.fillStyle = estop ? "rgba(239,68,68,0.14)" : "rgba(56,189,248,0.10)";
+      rCtx.fill();
+      rCtx.restore();
+
+      // 5 concentric dome arcs
+      RINGS.forEach((ring, idx) => {
+        const hit = flashes.some((f) => f.ring === idx && f.alpha > 0.1);
+        rCtx.beginPath();
+        rCtx.arc(CX, CY, ring.r, Math.PI, 0);
+        rCtx.lineWidth = hit ? 4 : 1.75;
+        rCtx.strokeStyle = estop ? "rgba(239,68,68,0.65)" : hit ? "#ef4444" : "rgba(56,189,248,0.42)";
+        rCtx.stroke();
+        rCtx.fillStyle = hit ? "#fca5a5" : "#64748b";
+        rCtx.font = "10px ui-monospace, monospace";
+        rCtx.textAlign = "center";
+        rCtx.fillText(ring.name, CX, CY - ring.r + 12);
       });
-      if (arr.length > 90) arr.shift();
-    }
 
-    function burst(n) {
-      for (let i = 0; i < n; i++) {
-        const hostile = i % 2 === 0;
-        spawnDot(painDots, hostile);
-        spawnDot(domeDots, hostile);
+      // Shield flashes
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        const f = flashes[i];
+        rCtx.beginPath();
+        rCtx.arc(f.x, f.y, f.rad, 0, Math.PI * 2);
+        rCtx.strokeStyle = f.color;
+        rCtx.globalAlpha = f.alpha;
+        rCtx.lineWidth = 2.5;
+        rCtx.stroke();
+        rCtx.globalAlpha = 1;
+        f.rad += 1.8;
+        f.alpha -= 0.04;
+        if (f.alpha <= 0) flashes.splice(i, 1);
       }
-    }
-    burst(24);
 
-    function tick() {
-      // Left: Pain canvas
-      pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
-      const bx = 250, bw = 58;
-      pCtx.fillStyle = "rgba(239,68,68,0.10)";
-      pCtx.strokeStyle = "#ef4444";
-      pCtx.lineWidth = 1.5;
-      pCtx.fillRect(bx, 52, bw, 106);
-      pCtx.strokeRect(bx, 52, bw, 106);
-      pCtx.fillStyle = "#fca5a5";
-      pCtx.font = "10px ui-monospace, monospace";
-      pCtx.textAlign = "center";
-      pCtx.fillText(AB_MODES[mode].painLabel, bx + bw / 2, 44);
+      // Active radial probes
+      for (let i = probes.length - 1; i >= 0; i--) {
+        const p = probes[i];
+        p.r -= 3.2;
+        const px = CX + Math.cos(p.angle) * Math.max(0, p.r);
+        const py = CY + Math.sin(p.angle) * Math.max(0, p.r);
+        rCtx.beginPath();
+        rCtx.arc(px, py, 4.5, 0, Math.PI * 2);
+        rCtx.fillStyle = p.color;
+        rCtx.fill();
 
-      for (const dot of painDots) {
-        if (dot.x > bx - 6 && dot.x < bx + bw + 4) {
-          dot.x += dot.vx * 0.45; // congestion stall
-          if (dot.hostile && !dot.counted) { dot.counted = true; painHits++; }
-        } else {
-          dot.x += dot.vx;
+        if (p.r <= p.targetR && !p.done) {
+          p.done = true;
+          flashes.push({ x: px, y: py, rad: 6, alpha: 1, color: p.color, ring: p.stopRing });
+          if (p.stopRing >= 0) intercepts++;
+          addLog(p.log, p.color);
+          probes.splice(i, 1);
         }
-        pCtx.beginPath();
-        pCtx.arc(dot.x, dot.y, 4, 0, Math.PI * 2);
-        pCtx.fillStyle = dot.hostile ? "#f87171" : "#f59e0b";
-        pCtx.fill();
       }
 
-      // Right: 5-Plane Dome canvas
-      dCtx.clearRect(0, 0, dCanvas.width, dCanvas.height);
-      const gateX = 240;
-      for (let r = 0; r < 4; r++) {
-        const ly = 36 + r * 46;
-        dCtx.strokeStyle = "rgba(34,211,238,0.22)";
-        dCtx.lineWidth = 1;
-        dCtx.beginPath();
-        dCtx.moveTo(0, ly);
-        dCtx.lineTo(dCanvas.width, ly);
-        dCtx.stroke();
-      }
-      dCtx.strokeStyle = estop ? "#ef4444" : "#22d3ee";
-      dCtx.lineWidth = 3;
-      dCtx.beginPath();
-      dCtx.moveTo(gateX, 18);
-      dCtx.lineTo(gateX, 192);
-      dCtx.stroke();
-      dCtx.fillStyle = estop ? "#fca5a5" : "#67e8f9";
-      dCtx.font = "10px ui-monospace, monospace";
-      dCtx.textAlign = "center";
-      dCtx.fillText(estop ? "E-STOP (HTTP 423)" : AB_MODES[mode].domeLabel, gateX, 14);
+      // Sovereign core
+      rCtx.beginPath();
+      rCtx.arc(CX, CY, 11, 0, Math.PI * 2);
+      rCtx.fillStyle = estop ? "#ef4444" : "#38bdf8";
+      rCtx.fill();
 
-      for (const dot of domeDots) {
-        if ((dot.hostile || estop) && dot.x >= gateX - 6 && !dot.blocked) {
-          dot.blocked = true;
-          dot.vx = -Math.abs(dot.vx) * 0.85;
-          if (!dot.counted) { dot.counted = true; domeBlocked++; }
-        }
-        dot.x += dot.vx;
-        dCtx.beginPath();
-        dCtx.arc(dot.x, dot.y, 4, 0, Math.PI * 2);
-        dCtx.fillStyle = dot.blocked ? "#ef4444" : "#22c55e";
-        dCtx.fill();
-      }
+      document.getElementById("domeHud").textContent = estop
+        ? `E-STOP ENGAGED (HTTP 423) · 0 BREACHES · ${intercepts} INTERCEPTS`
+        : `DOME ARMED · 0 BREACHES · ${intercepts} INTERCEPTS`;
 
-      document.getElementById("statPain").textContent = AB_MODES[mode].painStat(painHits);
-      document.getElementById("statDome").textContent = estop
-        ? `B · E-STOP ACTIVE (HTTP 423): ${domeBlocked} actions halted fail-closed`
-        : AB_MODES[mode].domeStat(domeBlocked);
-
-      if (Math.random() < 0.08) {
-        const hostile = Math.random() < 0.45;
-        spawnDot(painDots, hostile);
-        spawnDot(domeDots, hostile);
-      }
-      requestAnimationFrame(tick);
+      requestAnimationFrame(drawFrame);
     }
-    tick();
+    drawFrame();
 
-    document.querySelectorAll(".ab-tab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        mode = btn.getAttribute("data-ab");
-        estop = false;
-        painHits = 0; domeBlocked = 0;
-        painDots.length = 0; domeDots.length = 0;
-        burst(20);
-        document.querySelectorAll(".ab-tab").forEach((b) => {
-          b.style.background = "var(--panel-2)";
-          b.style.color = "var(--text)";
-          b.style.borderColor = "var(--border)";
-        });
-        btn.style.background = "#22d3ee";
-        btn.style.color = "#05080d";
-        btn.style.borderColor = "#22d3ee";
-      });
+    document.querySelectorAll(".dome-btn").forEach((btn) => {
+      btn.addEventListener("click", () => fireProbe(btn.getAttribute("data-vec")));
     });
-
-    document.getElementById("burstBtn").addEventListener("click", () => burst(28));
-    document.getElementById("estopBtn").addEventListener("click", () => { estop = !estop; });
-    document.getElementById("copyEmbedBtn").addEventListener("click", () => {
-      navigator.clipboard?.writeText(document.getElementById("embedSnippet").textContent);
-      document.getElementById("copyEmbedBtn").textContent = "Copied!";
-      setTimeout(() => { document.getElementById("copyEmbedBtn").textContent = "Copy 1-Line Embed"; }, 1200);
+    document.getElementById("estopBtn").addEventListener("click", () => {
+      estop = !estop;
+      addLog(estop ? "[423] Human E-STOP engaged — all rings locked." : "[200] E-STOP cleared — Dome armed.", estop ? "#fca5a5" : "#86efac");
     });
   </script>
 </body>

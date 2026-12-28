@@ -1,0 +1,162 @@
+# ============================================================
+# VEKLOM CORPORATE REPOSITORY MANIFEST
+# Standard: VGS-004
+# Schema Version: 1.0.0-draft
+# IMPORTANT: Descriptive only; never contains credentials or secrets.
+# ============================================================
+
+schema:
+  id: "VGS-004"
+  version: "1.0.0-draft"
+  manifest_type: "corporate-product"
+  visibility: "public"
+  validation_status: "PENDING"
+  last_reviewed: "2026-12-28"
+
+organization:
+  legal_name: "Veklom Inc."
+  brand_name: "VEKLOM"
+  jurisdiction: "CA"
+  province: "ON"
+  governing_statute: "Canada Business Corporations Act"
+  incorporation:
+    status: "INCORPORATED"
+    corporation_number: "18464669"
+    verification_status: "REPORTED"
+    evidence_reference: "CBCA Request ID 21675841"
+  website: "https://veklom.com"
+  tagline: "Where Cloud Meets Its Private Side."
+  government_affiliation:
+    claimed: false
+    endorsement_claimed: false
+
+product:
+  id: "VKLM-DOME-001"
+  name: "VEKLOM Sovereign Perimeter (5-Plane Protective Dome)"
+  slug: "veklom-sovereign-perimeter"
+  division: "Cyber-Physical Containment & Authority"
+  category: "AI Execution Governance"
+  summary: "Fail-closed deterministic execution boundary, crash-safe WAL, and encrypted vault for governed AI agents."
+  version: "1.0.0-gate3"
+  development_status: "PREVIEW"
+  commercial_status: "PILOT"
+  canonical_url: "https://dome.veklom.com/"
+  documentation_url: "https://github.com/veklom-dev/veklom-sovereign-perimeter/blob/main/ASSURANCE_SCORECARD.md"
+  audiences:
+    - "DEVELOPERS"
+    - "ENTERPRISE_EVALUATORS"
+  excluded_use_cases:
+    - "Hardware-enforced WRPKRU/PKU certification without unmasked Linux host"
+    - "Accredited TEMPEST / FIPS 140-3 Level 3 HSM replacement"
+
+repository:
+  id: "VKLM-REPO-DOME-001"
+  name: "veklom-sovereign-perimeter"
+  url: "https://github.com/veklom-dev/veklom-sovereign-perimeter"
+  classification: "SOURCE"
+  visibility: "PUBLIC"
+  implementation_access: "PUBLIC"
+  source_code_included: true
+  binaries_included: false
+  default_branch: "main"
+  documentation:
+    readme: "README.md"
+    architecture: "docs/PROTECTIVE_DOME_BLUEPRINT_2026.md"
+    limitations: "ASSURANCE_SCORECARD.md"
+    reproducibility: "SETUP_FRESH_MACHINE.md"
+    evidence_register: "ASSURANCE_SCORECARD.md"
+
+capabilities:
+  entries:
+    - id: "VKLM-CAP-001"
+      name: "Frozen 3-Array Constant-Time Policy LUT (RCPT-1423/1424-B)"
+      status: "VERIFIED"
+      evidence_ids: ["VKLM-EVD-001"]
+      last_verified: "2026-12-28"
+    - id: "VKLM-CAP-002"
+      name: "Atomic Nonce Lock & Crash-Safe Durable WAL (RCPT-1425..1427)"
+      status: "VERIFIED"
+      evidence_ids: ["VKLM-EVD-001"]
+      last_verified: "2026-12-28"
+    - id: "VKLM-CAP-003"
+      name: "Fail-Closed Hardware Attestation Gate (HTTP 422)"
+      status: "VERIFIED"
+      evidence_ids: ["VKLM-EVD-002"]
+      last_verified: "2026-12-28"
+    - id: "VKLM-CAP-004"
+      name: "Non-Destructive Encrypted Vault & 125-Block Ledger Retention"
+      status: "VERIFIED"
+      evidence_ids: ["VKLM-EVD-003"]
+      last_verified: "2026-12-28"
+    - id: "VKLM-CAP-005"
+      name: "Hardware PKU / WRPKRU Enforcement"
+      status: "EXPERIMENTAL"
+      evidence_ids: []
+      last_verified: null
+
+verification:
+  overall_status: "VERIFIED_SOFTWARE_BASELINE"
+  reproducibility:
+    documented: true
+    independently_reproduced: false
+    instructions: "SETUP_FRESH_MACHINE.md"
+  evidence:
+    - id: "VKLM-EVD-001"
+      claim_id: "VKLM-CAP-001"
+      status: "VERIFIED"
+      evidence_type: "CI_RUN"
+      artifact_url: "https://github.com/veklom-dev/veklom-sovereign-perimeter/actions/runs/52292887126"
+      artifact_sha256: "65df4d1a8b426dcae0ed4d5cb82875ad757f6795b745d9f4c9ae6a60cca9202c"
+      source_commit: "ba104ef"
+      test_date: "2026-12-28"
+      independent_verification: false
+    - id: "VKLM-EVD-002"
+      claim_id: "VKLM-CAP-003"
+      status: "VERIFIED"
+      evidence_type: "CI_RUN"
+      artifact_url: "https://github.com/veklom-dev/veklom-sovereign-perimeter/actions/runs/52290032404"
+      artifact_sha256: null
+      source_commit: "e9aacb2"
+      test_date: "2026-12-28"
+      independent_verification: false
+    - id: "VKLM-EVD-003"
+      claim_id: "VKLM-CAP-004"
+      status: "VERIFIED"
+      evidence_type: "CI_RUN"
+      artifact_url: "https://github.com/veklom-dev/veklom-sovereign-perimeter/actions/runs/52300382597"
+      artifact_sha256: null
+      source_commit: "2914dfe"
+      test_date: "2026-12-28"
+      independent_verification: false
+  ci:
+    provider: "GitHub Actions"
+    workflow_reference: ".github/workflows/ci.yml"
+    last_successful_run: "https://github.com/veklom-dev/veklom-sovereign-perimeter/actions/runs/52305988500"
+
+security:
+  threat_model: "docs/SUPERVISOR_THREAT_MODEL.md"
+  vulnerability_reporting:
+    method: "PRIVATE_DISCLOSURE"
+    contact_url: "mailto:anthony@veklom.com"
+  certifications:
+    claimed: []
+
+privacy:
+  regulatory_references:
+    - framework: "PIPEDA"
+      status: "DESIGN_CONSIDERATION"
+    - framework: "Quebec Law 25"
+      status: "DESIGN_CONSIDERATION"
+  compliance_certification_claimed: false
+
+legal:
+  incorporation_disclaimer: >
+    Federal incorporation under the Canada Business Corporations Act does not
+    constitute Government of Canada endorsement, regulatory certification,
+    patent protection, trademark registration, automatic intellectual property
+    assignment, or a guarantee of technical or commercial performance.
+  government_endorsement_claimed: false
+  regulatory_certification_claimed: false
+  copyright:
+    year: 2026
+    verified_rights_holder: "Veklom Inc."

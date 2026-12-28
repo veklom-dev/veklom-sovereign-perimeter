@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEKLOM Sovereign Perimeter — Fail-Closed AI Execution Control</title>
+  <style>
+    :root {
+      --bg: #07090e;
+      --panel: #0f131b;
+      --panel-2: #141925;
+      --border: #232b3b;
+      --text: #eef2f7;
+      --muted: #8f9bb3;
+      --accent: #38bdf8;
+      --verified: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #10192b 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 0; border-bottom: 1px solid rgba(35,43,59,0.7);
+    }
+    .brand { font-weight: 800; letter-spacing: 0.08em; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .lang-btn {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .lang-btn:hover { border-color: var(--accent); }
+    .hero { padding: 84px 0 60px; max-width: 860px; }
+    .eyebrow {
+      display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--danger); margin-bottom: 18px;
+      padding: 5px 10px; border: 1px solid rgba(239,68,68,0.35); border-radius: 999px;
+      background: rgba(239,68,68,0.08);
+    }
+    h1 { font-size: clamp(36px, 5.4vw, 60px); line-height: 1.06; letter-spacing: -0.025em; margin-bottom: 22px; }
+    .lead { font-size: 19px; color: var(--muted); max-width: 720px; margin-bottom: 34px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 14px; }
+    .btn-primary, .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 14px 22px; border-radius: 8px; font-weight: 700; font-size: 14px;
+      text-decoration: none; transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .btn-primary { background: var(--accent); color: #05080d; }
+    .btn-primary:hover { transform: translateY(-1px); }
+    .btn-secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); }
+    section { padding: 48px 0; border-top: 1px solid rgba(35,43,59,0.55); }
+    h2 { font-size: 28px; letter-spacing: -0.015em; margin-bottom: 10px; }
+    .sub { color: var(--muted); margin-bottom: 26px; max-width: 720px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 22px;
+    }
+    .metric { font-size: 32px; font-weight: 800; color: var(--accent); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+    .card h3 { font-size: 16px; margin-bottom: 8px; }
+    .card p { font-size: 14px; color: var(--muted); }
+    .demo-box {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 24px;
+      display: grid; grid-template-columns: 1fr 1.2fr; gap: 22px;
+    }
+    @media (max-width: 820px) { .demo-box { grid-template-columns: 1fr; } }
+    .demo-actions { display: flex; flex-direction: column; gap: 10px; }
+    .sim-btn {
+      text-align: left; padding: 14px 16px; border-radius: 9px; cursor: pointer;
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      font-size: 14px; font-weight: 600;
+    }
+    .sim-btn:hover { border-color: var(--accent); }
+    .sim-out {
+      background: #05070b; border: 1px solid var(--border); border-radius: 10px; padding: 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .b-ok { background: rgba(34,197,94,0.14); color: var(--verified); border: 1px solid rgba(34,197,94,0.35); }
+    .b-block { background: rgba(239,68,68,0.14); color: var(--danger); border: 1px solid rgba(239,68,68,0.35); }
+    .b-gate { background: rgba(245,158,11,0.14); color: var(--warn); border: 1px solid rgba(245,158,11,0.35); }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+    footer { padding: 40px 0 64px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+    footer a { color: var(--text); text-decoration: none; margin-right: 18px; }
+    footer a:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <div class="brand"><span class="brand-dot"></span> VEKLOM SOVEREIGN PERIMETER</div>
+      <button id="langToggle" class="lang-btn" type="button">FR-CA</button>
+    </nav>
+
+    <header class="hero">
+      <div class="eyebrow" data-i18n="eyebrow">20-SECOND REALITY CHECK</div>
+      <h1 data-i18n="heroTitle">Your AI agents move in microseconds. Your security checks run in minutes.</h1>
+      <p class="lead" data-i18n="heroLead">
+        One unguarded tool call, one replayed lease, or one forged attestation can execute irreversible actions before a human ever sees an alert. VEKLOM blocks unauthorized execution before the side effect happens.
+      </p>
+      <div class="cta-row">
+        <a class="btn-primary" href="https://main.veklom-agent-in-a-box.pages.dev" target="_blank" rel="noreferrer" data-i18n="ctaDemo">Launch Live Demo (Agent In A Box)</a>
+        <a class="btn-secondary" href="https://github.com/veklom-dev/veklom-sovereign-perimeter" target="_blank" rel="noreferrer" data-i18n="ctaRepo">Inspect Verified Proof (GitHub)</a>
+      </div>
+    </header>
+
+    <section>
+      <h2 data-i18n="flipTitle">Stop guessing with probabilistic filters. Enforce fail-closed execution.</h2>
+      <p class="sub" data-i18n="flipSub">Every claim below links directly to reproducible tests inside the public repository — zero hype, zero fake metrics.</p>
+      <div class="grid-3">
+        <div class="card">
+          <div class="metric">100 ns</div>
+          <h3 data-i18n="c1Title">Deterministic Policy LUT (RCPT-1424-B)</h3>
+          <p data-i18n="c1Body">Deeply frozen lookup rules evaluate in plain math before an action runs — never an LLM guessing.</p>
+        </div>
+        <div class="card">
+          <div class="metric">HTTP 422 / 423</div>
+          <h3 data-i18n="c2Title">Fail-Closed Authority Gate</h3>
+          <p data-i18n="c2Body">Forged hardware attestations (422), expired leases (403), and replayed nonces (423) are rejected before side effects touch disk or money.</p>
+        </div>
+        <div class="card">
+          <div class="metric">60 / 60</div>
+          <h3 data-i18n="c3Title">Crash-Safe Atomic WAL (RCPT-1427)</h3>
+          <p data-i18n="c3Body">Exclusive nonce reservation + INTENT-before-effect logging. 60 real SIGKILL iterations: 0 duplicate effects, 0 orphan commits.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="simTitle">Try the Fail-Closed Boundary Yourself</h2>
+      <p class="sub" data-i18n="simSub">Click any action below to inspect the exact contract behavior modeled on adversarialGate.ts and RCPT-1427, then launch the full studio inside Agent In A Box.</p>
+      <div class="demo-box">
+        <div class="demo-actions">
+          <button class="sim-btn" type="button" data-case="valid" data-i18n="simValid">1. Run Valid Signed Action (fresh nonce)</button>
+          <button class="sim-btn" type="button" data-case="replay" data-i18n="simReplay">2. Replay Same Nonce (duplicate attack)</button>
+          <button class="sim-btn" type="button" data-case="forged" data-i18n="simForged">3. Submit Forged Hardware Attestation</button>
+        </div>
+        <div class="sim-out" id="simOutput">
+          <div><span class="badge b-ok" id="simBadge">READY</span></div>
+          <pre id="simJson" style="white-space:pre-wrap;color:#cbd5e1;">Select an action on the left to inspect the exact HTTP status and fail-closed rule decision.</pre>
+          <div style="font-size:11px;color:#64748b;" data-i18n="simNote">Browser contract simulation — live source in GitHub repo (adversarialGate.ts / rcpt1427).</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="trustTitle">Honest Assurance Status (VERIFIED vs. EXTERNAL_GATE)</h2>
+      <p class="sub" data-i18n="trustSub">Canadian federally incorporated · Bilingual en-CA / fr-CA · Loi 25 ready · We publish what is proven AND what still requires hardware.</p>
+      <table>
+        <thead>
+          <tr><th data-i18n="thLayer">Layer</th><th data-i18n="thStatus">Status</th><th data-i18n="thProof">Evidence / Boundary</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>RCPT-1423..1427 + Regression Suite</td><td><span class="badge b-ok">VERIFIED</span></td><td>69/69 tests passing locally (22/22 RCPT + 47/47 regression)</td></tr>
+          <tr><td>Hardware Attestation Fail-Closed</td><td><span class="badge b-ok">VERIFIED</span></td><td>HTTP 422 on unverified hardware_origin_attestation (e9aacb2)</td></tr>
+          <tr><td>Hardware WRPKRU / PKU</td><td><span class="badge b-gate">EXTERNAL_GATE</span></td><td>Requires unmasked Linux host exposing pku + ospke</td></tr>
+          <tr><td>Linux ext4 POSIX fsync(dirFd)</td><td><span class="badge b-gate">EXTERNAL_GATE</span></td><td>Queued in GitHub Actions ubuntu-latest workflow</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      <div>
+        <a href="https://github.com/veklom-dev/veklom-sovereign-perimeter/blob/main/ASSURANCE_SCORECARD.md" target="_blank" rel="noreferrer">ASSURANCE_SCORECARD.md</a>
+        <a href="https://github.com/veklom-dev/veklom-sovereign-perimeter/blob/main/RED_TEAM_BOUNTY.md" target="_blank" rel="noreferrer">RED_TEAM_BOUNTY.md</a>
+        <a href="https://main.veklom-agent-in-a-box.pages.dev" target="_blank" rel="noreferrer">Agent In A Box</a>
+      </div>
+      <div data-i18n="footerCopy">© 2026 VEKLOM · Federal Corporation (Canada) · Souveraineté des données</div>
+    </footer>
+  </div>
+
+  <script>
+    const I18N = {
+      "en-CA": {
+        eyebrow: "20-SECOND REALITY CHECK",
+        heroTitle: "Your AI agents move in microseconds. Your security checks run in minutes.",
+        heroLead: "One unguarded tool call, one replayed lease, or one forged attestation can execute irreversible actions before a human ever sees an alert. VEKLOM blocks unauthorized execution before the side effect happens.",
+        ctaDemo: "Launch Live Demo (Agent In A Box)",
+        ctaRepo: "Inspect Verified Proof (GitHub)",
+        flipTitle: "Stop guessing with probabilistic filters. Enforce fail-closed execution.",
+        flipSub: "Every claim below links directly to reproducible tests inside the public repository — zero hype, zero fake metrics.",
+        c1Title: "Deterministic Policy LUT (RCPT-1424-B)",
+        c1Body: "Deeply frozen lookup rules evaluate in plain math before an action runs — never an LLM guessing.",
+        c2Title: "Fail-Closed Authority Gate",
+        c2Body: "Forged hardware attestations (422), expired leases (403), and replayed nonces (423) are rejected before side effects touch disk or money.",
+        c3Title: "Crash-Safe Atomic WAL (RCPT-1427)",
+        c3Body: "Exclusive nonce reservation + INTENT-before-effect logging. 60 real SIGKILL iterations: 0 duplicate effects, 0 orphan commits.",
+        simTitle: "Try the Fail-Closed Boundary Yourself",
+        simSub: "Click any action below to inspect the exact contract behavior modeled on adversarialGate.ts and RCPT-1427, then launch the full studio inside Agent In A Box.",
+        simValid: "1. Run Valid Signed Action (fresh nonce)",
+        simReplay: "2. Replay Same Nonce (duplicate attack)",
+        simForged: "3. Submit Forged Hardware Attestation",
+        simNote: "Browser contract simulation — live source in GitHub repo (adversarialGate.ts / rcpt1427).",
+        trustTitle: "Honest Assurance Status (VERIFIED vs. EXTERNAL_GATE)",
+        trustSub: "Canadian federally incorporated · Bilingual en-CA / fr-CA · Law 25 ready · We publish what is proven AND what still requires hardware.",
+        thLayer: "Layer", thStatus: "Status", thProof: "Evidence / Boundary",
+        footerCopy: "© 2026 VEKLOM · Federal Corporation (Canada) · Data Sovereignty"
+      },
+      "fr-CA": {
+        eyebrow: "CONSTAT EN 20 SECONDES",
+        heroTitle: "Vos agents IA agissent en microsecondes. Vos contrôles prennent des minutes.",
+        heroLead: "Un seul appel d'outil non protégé, un bail rejoué ou une attestation falsifiée peut déclencher des actions irréversibles avant toute alerte humaine. VEKLOM bloque l'exécution non autorisée avant l'effet.",
+        ctaDemo: "Lancer la démo en direct (Agent In A Box)",
+        ctaRepo: "Inspecter les preuves (GitHub)",
+        flipTitle: "Cessez de deviner avec des filtres probabilistes. Imposez l'échec fermé.",
+        flipSub: "Chaque affirmation renvoie à des tests reproductibles dans le dépôt public — zéro battage, zéro donnée inventée.",
+        c1Title: "Table de décision déterministe (RCPT-1424-B)",
+        c1Body: "Des règles gelées évaluées par mathématiques exactes avant l'exécution — jamais un modèle qui devine.",
+        c2Title: "Porte d'autorité à échec fermé",
+        c2Body: "Les attestations falsifiées (422), baux expirés (403) et nonces rejoués (423) sont bloqués avant tout effet sur disque ou paiement.",
+        c3Title: "Journal d'audit atomique WAL (RCPT-1427)",
+        c3Body: "Réservation exclusive de nonce + journalisation INTENT avant l'effet. 60 itérations SIGKILL : 0 doublon, 0 engagement orphelin.",
+        simTitle: "Testez la barrière d'échec fermé",
+        simSub: "Cliquez sur une action ci-dessous pour voir la réponse exacte du contrat (adversarialGate.ts / RCPT-1427), puis ouvrez Agent In A Box.",
+        simValid: "1. Exécuter une action signée valide (nonce neuf)",
+        simReplay: "2. Rejouer le même nonce (attaque par doublon)",
+        simForged: "3. Soumettre une attestation matérielle falsifiée",
+        simNote: "Simulation de contrat navigateur — code source réel sur GitHub (adversarialGate.ts / rcpt1427).",
+        trustTitle: "État d'assurance honnête (VERIFIED vs EXTERNAL_GATE)",
+        trustSub: "Société fédérale canadienne · Bilingue fr-CA / en-CA · Prêt pour la Loi 25 · Nous publions ce qui est prouvé ET ce qui exige du matériel.",
+        thLayer: "Couche", thStatus: "État", thProof: "Preuve / Limite",
+        footerCopy: "© 2026 VEKLOM · Société fédérale (Canada) · Souveraineté des données"
+      }
+    };
+
+    const CASES = {
+      valid: {
+        badge: "HTTP 200 · ALLOW_COMMITTED", cls: "b-ok",
+        json: { ok: true, httpStatus: 200, rule: "ALLOW_VERIFIED", walState: "INTENT -> COMMITTED", duplicateEffects: 0, hardwareOriginAttested: false }
+      },
+      replay: {
+        badge: "HTTP 423 · REPLAY_BLOCKED", cls: "b-block",
+        json: { ok: false, httpStatus: 423, error: "PERMIT_REPLAY_LOCKED", rule: "R-1425-G3 / O_CREAT|O_EXCL", duplicateEffects: 0 }
+      },
+      forged: {
+        badge: "HTTP 422 · FAIL_CLOSED", cls: "b-block",
+        json: { ok: false, httpStatus: 422, overallValid: false, signatureValid: true, hardwareOriginAttested: true, attestationVerified: false, reason: "Supplied hardware_origin_attestation could not be independently verified (fail-closed)." }
+      }
+    };
+
+    let lang = "en-CA";
+    document.getElementById("langToggle").addEventListener("click", () => {
+      lang = lang === "en-CA" ? "fr-CA" : "en-CA";
+      document.documentElement.lang = lang;
+      document.getElementById("langToggle").textContent = lang === "en-CA" ? "FR-CA" : "EN-CA";
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (I18N[lang][key]) el.textContent = I18N[lang][key];
+      });
+    });
+
+    document.querySelectorAll(".sim-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const c = CASES[btn.getAttribute("data-case")];
+        const badge = document.getElementById("simBadge");
+        badge.className = "badge " + c.cls;
+        badge.textContent = c.badge;
+        document.getElementById("simJson").textContent = JSON.stringify(c.json, null, 2);
+      });
+    });
+  </script>
+</body>
+</html>

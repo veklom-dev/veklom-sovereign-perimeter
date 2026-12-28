@@ -78,7 +78,7 @@ test('vaultStore: overlapping writer is rejected when exclusive lockfile is held
     writer.persist();
 
     const lockPath = `${vaultPath}.lock`;
-    fs.writeFileSync(lockPath, 'other-pid:0', 'utf8');
+    fs.writeFileSync(lockPath, `${process.pid}:0`, 'utf8');
     try {
       writer.getState().epoch = 49;
       assert.throws(() => writer.persist(), /VAULT_LOCK_CONTENTION/);
@@ -88,5 +88,26 @@ test('vaultStore: overlapping writer is rejected when exclusive lockfile is held
 
     const reopened = new EncryptedVaultStore();
     assert.equal(reopened.getState().epoch, 50, 'Locked write must not overwrite committed epoch 50');
+  });
+});
+
+test('vaultStore: orphaned lockfile from dead PID is reclaimed and stale temp file cleaned up', async () => {
+  await withTempVault((_dir, vaultPath) => {
+    process.env.VEKLOM_MASTER_KEY = 'correct-key-123';
+    const writer = new EncryptedVaultStore();
+    writer.getState().epoch = 60;
+    writer.persist();
+
+    const lockPath = `${vaultPath}.lock`;
+    const orphanTmp = `${vaultPath}.tmp.999999.12345`;
+    fs.writeFileSync(lockPath, '999999:0', 'utf8');
+    fs.writeFileSync(orphanTmp, 'partial', 'utf8');
+
+    writer.getState().epoch = 61;
+    writer.persist();
+
+    assert.equal(fs.existsSync(lockPath), false, 'Lockfile should be released after persist');
+    assert.equal(fs.existsSync(orphanTmp), false, 'Orphaned temp file should be cleaned up');
+    assert.equal(new EncryptedVaultStore().getState().epoch, 61);
   });
 });

@@ -188,22 +188,68 @@ export class EncryptedVaultStore {
     return this.data;
   }
 
-  public persist(): void {
-    const targetPath = this.ensureSafeVaultPath();
-    const lockPath = `${targetPath}.lock`;
-    let lockFd: number;
-    try {
-      lockFd = fs.openSync(lockPath, 'wx', 0o600);
-      fs.writeSync(lockFd, `${process.pid}:${Date.now()}`);
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException)?.code;
-      if (code === 'EEXIST') {
+  private acquireLock(lockPath: string, targetPath: string): number {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const fd = fs.openSync(lockPath, 'wx', 0o600);
+        fs.writeSync(fd, `${process.pid}:${Date.now()}`);
+        return fd;
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException)?.code;
+        if (code !== 'EEXIST') throw err;
+
+        // Check whether the recorded owner PID is dead before reclaiming
+        let ownerDead = false;
+        try {
+          const raw = fs.readFileSync(lockPath, 'utf8').trim();
+          const pidStr = raw.split(':')[0];
+          const pid = Number(pidStr);
+          if (Number.isInteger(pid) && pid > 0) {
+            try {
+              process.kill(pid, 0);
+            } catch (killErr) {
+              if ((killErr as NodeJS.ErrnoException)?.code === 'ESRCH') {
+                ownerDead = true;
+              }
+            }
+          }
+        } catch {
+          // Lock vanished or unreadable; retry once
+        }
+
+        if (ownerDead && attempt === 0) {
+          try {
+            fs.unlinkSync(lockPath);
+          } catch {
+            // Another process may have already reclaimed it
+          }
+          // Best-effort cleanup of orphaned temp files left by the dead writer
+          const dir = path.dirname(targetPath);
+          const prefix = `${path.basename(targetPath)}.tmp.`;
+          try {
+            for (const name of fs.readdirSync(dir)) {
+              if (name.startsWith(prefix)) {
+                try { fs.unlinkSync(path.join(dir, name)); } catch { /* ignore */ }
+              }
+            }
+          } catch { /* ignore */ }
+          continue;
+        }
+
         throw new Error(
           'VAULT_LOCK_CONTENTION: Another writer holds the exclusive vault lock. Refusing overlapping write.',
         );
       }
-      throw err;
     }
+    throw new Error(
+      'VAULT_LOCK_CONTENTION: Another writer holds the exclusive vault lock. Refusing overlapping write.',
+    );
+  }
+
+  public persist(): void {
+    const targetPath = this.ensureSafeVaultPath();
+    const lockPath = `${targetPath}.lock`;
+    const lockFd = this.acquireLock(lockPath, targetPath);
 
     try {
       if (fs.existsSync(targetPath)) {

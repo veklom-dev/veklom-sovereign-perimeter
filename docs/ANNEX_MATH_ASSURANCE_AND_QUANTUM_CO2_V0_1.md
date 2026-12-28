@@ -11,6 +11,11 @@
 | **MATH-03** | Constructive 3-state authorization `(A₁, A₀)` (`arXiv:2312.17095`) | PASS (0 silent auths) | Yes | 12.4 | 213,675 | Mirrors fail-closed broker/adapter posture; pending direct Windows CapabilityOS hook | Formal TLA+/Lean proof under network partitions |
 | **MATH-04** | Cauchy flux conservation (`ΔC ≡ 0`) & K-positivity cones (`arXiv:2410.09214`, `arXiv:2602.10926`) | PASS (0 failures) | Yes | 5.2 | 257,533 | Complements `x402` transactional settlement tests in `ecobe-mvp` | General formal conservation theorem in Lean/SMT |
 
+## MATH-03 Windows Userspace Boundary Proof
+- **Classification:** `MATH03_WINDOWS_USERSPACE_RUNTIME_VERIFIED` *(explicitly NOT `WINDOWS_KERNEL_ENFORCEMENT_VERIFIED` and NOT `CAPABILITYOS_PRODUCTION_INTEGRATION_VERIFIED`)*
+- **Receipt SHA-256:** `15e2f7937eb9558c957807053c4b43faeb7e154aa6b1bff68b1d35907cc356e1` (`unauthorizedExecutions: 0`, `hashChainIntact: true`)
+- **4/4 Adversarial Ledger Falsifiers Caught Fail-Closed:** truncation (`TRUNCATION_DETECTED_EXPECTED_5_GOT_4`), missing middle record (`SEQUENCE_GAP_OR_REORDER_AT_3`), reordered entries (`SEQUENCE_GAP_OR_REORDER_AT_2`), and torn partial JSON write (`TORN_WRITE_AT_LINE_6`).
+
 ## Explicit Boundaries
 - Implementing Lean-inspired math in TypeScript does **not** import the papers' machine-checked proofs.
 - Kept strictly outside the frozen v1.0 CapabilityOS Windows release package (`Package A`).

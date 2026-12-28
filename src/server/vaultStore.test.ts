@@ -69,3 +69,24 @@ test('vaultStore: stale writer is rejected and cannot reverse committed epoch', 
     assert.equal(reopened.getState().epoch, 43, 'Committed epoch 43 must never revert to 42');
   });
 });
+
+test('vaultStore: overlapping writer is rejected when exclusive lockfile is held', async () => {
+  await withTempVault((_dir, vaultPath) => {
+    process.env.VEKLOM_MASTER_KEY = 'correct-key-123';
+    const writer = new EncryptedVaultStore();
+    writer.getState().epoch = 50;
+    writer.persist();
+
+    const lockPath = `${vaultPath}.lock`;
+    fs.writeFileSync(lockPath, 'other-pid:0', 'utf8');
+    try {
+      writer.getState().epoch = 49;
+      assert.throws(() => writer.persist(), /VAULT_LOCK_CONTENTION/);
+    } finally {
+      fs.unlinkSync(lockPath);
+    }
+
+    const reopened = new EncryptedVaultStore();
+    assert.equal(reopened.getState().epoch, 50, 'Locked write must not overwrite committed epoch 50');
+  });
+});

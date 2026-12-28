@@ -190,35 +190,62 @@ export class EncryptedVaultStore {
 
   public persist(): void {
     const targetPath = this.ensureSafeVaultPath();
-    if (fs.existsSync(targetPath)) {
-      const diskRaw = fs.readFileSync(targetPath, 'utf8');
-      const diskEnv = JSON.parse(diskRaw) as EncryptedEnvelope;
-      const diskDec = decryptAes256Gcm(diskEnv, this.aesKey);
-      const diskData = JSON.parse(diskDec) as PersistedVaultData;
-      const diskRev = typeof diskData.revision === 'number' && Number.isInteger(diskData.revision) ? diskData.revision : 0;
-      if (diskRev > this.loadedRevision) {
+    const lockPath = `${targetPath}.lock`;
+    let lockFd: number;
+    try {
+      lockFd = fs.openSync(lockPath, 'wx', 0o600);
+      fs.writeSync(lockFd, `${process.pid}:${Date.now()}`);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code === 'EEXIST') {
         throw new Error(
-          `VAULT_STALE_WRITE_REJECTED: On-disk revision (${diskRev}) is newer than loaded revision (${this.loadedRevision}). Refusing to overwrite committed state.`,
+          'VAULT_LOCK_CONTENTION: Another writer holds the exclusive vault lock. Refusing overlapping write.',
         );
       }
+      throw err;
     }
 
-    const nextRevision = this.loadedRevision + 1;
-    this.data.revision = nextRevision;
-    const serialized = JSON.stringify(this.data);
-    const envelope = encryptAes256Gcm(serialized, this.aesKey);
-    const tmpPath = `${targetPath}.tmp.${process.pid}.${Date.now()}`;
-    const fd = fs.openSync(tmpPath, 'w', 0o600);
     try {
-      fs.writeSync(fd, JSON.stringify(envelope, null, 2));
-      fs.fsyncSync(fd);
+      if (fs.existsSync(targetPath)) {
+        const diskRaw = fs.readFileSync(targetPath, 'utf8');
+        const diskEnv = JSON.parse(diskRaw) as EncryptedEnvelope;
+        const diskDec = decryptAes256Gcm(diskEnv, this.aesKey);
+        const diskData = JSON.parse(diskDec) as PersistedVaultData;
+        const diskRev = typeof diskData.revision === 'number' && Number.isInteger(diskData.revision) ? diskData.revision : 0;
+        if (diskRev > this.loadedRevision) {
+          throw new Error(
+            `VAULT_STALE_WRITE_REJECTED: On-disk revision (${diskRev}) is newer than loaded revision (${this.loadedRevision}). Refusing to overwrite committed state.`,
+          );
+        }
+      }
+
+      const nextRevision = this.loadedRevision + 1;
+      this.data.revision = nextRevision;
+      const serialized = JSON.stringify(this.data);
+      const envelope = encryptAes256Gcm(serialized, this.aesKey);
+      const tmpPath = `${targetPath}.tmp.${process.pid}.${Date.now()}`;
+      const fd = fs.openSync(tmpPath, 'w', 0o600);
+      try {
+        fs.writeSync(fd, JSON.stringify(envelope, null, 2));
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+      fs.renameSync(tmpPath, targetPath);
+      this.loadedRevision = nextRevision;
+      this.lastEnvelope = envelope;
+      this.lastEncryptedAt = new Date().toISOString();
     } finally {
-      fs.closeSync(fd);
+      try {
+        fs.closeSync(lockFd);
+      } finally {
+        try {
+          fs.unlinkSync(lockPath);
+        } catch {
+          // Lockfile may already be cleaned up
+        }
+      }
     }
-    fs.renameSync(tmpPath, targetPath);
-    this.loadedRevision = nextRevision;
-    this.lastEnvelope = envelope;
-    this.lastEncryptedAt = new Date().toISOString();
   }
 
   public getMetadata(): VaultStatusMetadata {

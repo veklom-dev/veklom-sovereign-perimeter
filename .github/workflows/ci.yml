@@ -1,0 +1,107 @@
+name: Sovereign Perimeter CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux-x86_64:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          npm ci
+
+      - name: Record runner OS and CPU PKU/OSPKE flags
+        run: |
+          set -euo pipefail
+          uname -a
+          gcc --version | head -n 1 || true
+          FLAGS_VAL="$(awk -F: '/^flags[[:space:]]*:/ {print $2; exit}' /proc/cpuinfo)"
+          HAS_PKU=0
+          HAS_OSPKE=0
+          if printf '%s\n' ${FLAGS_VAL} | grep -qx 'pku'; then HAS_PKU=1; fi
+          if printf '%s\n' ${FLAGS_VAL} | grep -qx 'ospke'; then HAS_OSPKE=1; fi
+          echo "RUNNER_CPUINFO_PKU: pku=${HAS_PKU} ospke=${HAS_OSPKE}"
+
+      - name: Run verify-all with direct log tee
+        run: |
+          set -euo pipefail
+          npm run verify-all -- --log verify-all-linux.log
+
+      - name: Upload Linux verification log and SHA-256
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-all-linux-log
+          path: |
+            verify-all-linux.log
+            verify-all-linux.log.sha256
+          if-no-files-found: warn
+
+      - name: Append Linux verification summary
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "### Linux x86_64 Verification Summary"
+            if [[ -f verify-all-linux.log.sha256 ]]; then
+              echo '```'
+              cat verify-all-linux.log.sha256
+              echo '```'
+            fi
+            if [[ -f verify-all-linux.log ]]; then
+              echo "#### Benchmark & Step Summary"
+              echo '```'
+              grep -E '^(CPUINFO_PKU_FLAGS|LINUX_CPUINFO_PKU|mprotect\(2x\)|WRPKRU\(2x\)|PKU_UNAVAILABLE|PKU_ENFORCEMENT|WRPKRU_STATUS|WRPKRU_GATE|COUNTS|FINAL_EXIT_CODE|\[[0-9]+\] )' verify-all-linux.log || true
+              echo '```'
+              echo "#### Evidence Log Tail"
+              echo '```'
+              tail -n 60 verify-all-linux.log
+              echo '```'
+            else
+              echo "verify-all-linux.log was not produced."
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+  windows-x86_64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run verify-all with direct log tee
+        run: npm run verify-all -- --log verify-all-windows.log
+
+      - name: Upload Windows verification log and SHA-256
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-all-windows-log
+          path: |
+            verify-all-windows.log
+            verify-all-windows.log.sha256
+          if-no-files-found: warn

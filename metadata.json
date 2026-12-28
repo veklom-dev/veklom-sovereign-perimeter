@@ -1,0 +1,6 @@
+{
+  "name": "Veklom Sovereign Perimeter",
+  "description": "Real-time IEEE 2874 geofencing force field, 8T SRAM CIM telemetry, post-quantum agent mesh, Consequence Law Zero enforcement, AES-256 encrypted vault, Grafana streaming, PagerDuty alerting, and RBAC/MFA console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

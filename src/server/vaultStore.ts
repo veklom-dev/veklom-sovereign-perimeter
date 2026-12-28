@@ -1,0 +1,203 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import type {
+  AccessAttemptRecord,
+  FirewallRule,
+  GnomledgerBlock,
+  IntruderContact,
+  PagerDutyAlertRecord,
+  UserRole,
+} from '../types/veklom';
+import {
+  type EncryptedEnvelope,
+  type HybridIdentity,
+  decryptAes256Gcm,
+  deriveAes256Key,
+  encryptAes256Gcm,
+  generateHybridIdentity,
+} from '../lib/veklomCrypto';
+
+export interface StoredUserRecord {
+  id: string;
+  username: string;
+  role: UserRole;
+  passwordHash: string;
+  totpSecret: string;
+  mfaEnabled: boolean;
+  createdAt: string;
+}
+
+export interface PersistedVaultData {
+  identity: HybridIdentity;
+  epoch: number;
+  blocks: GnomledgerBlock[];
+  neutralizedContacts: IntruderContact[];
+  pagerDutyAlerts: PagerDutyAlertRecord[];
+  users: StoredUserRecord[];
+  adminClaimed: boolean;
+  firewallRules: FirewallRule[];
+  accessLog: AccessAttemptRecord[];
+}
+
+export interface VaultStatusMetadata {
+  cipher: 'AES-256-GCM';
+  kdf: 'HKDF-SHA256';
+  encryptedBytes: number;
+  ivHexPreview: string;
+  authTagHexPreview: string;
+  ciphertextPreview: string;
+  recordCount: number;
+  lastEncryptedAt: string;
+  keySource: 'ENV_VEKLOM_MASTER_KEY' | 'EPHEMERAL_IN_MEMORY_KEY';
+}
+
+const DATA_DIR = path.resolve(process.cwd(), 'data');
+const VAULT_FILE = path.resolve(DATA_DIR, 'veklom-vault.enc.json');
+
+function createDefaultFirewallRules(): FirewallRule[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: 'rule-geo-kp',
+      type: 'COUNTRY',
+      value: 'KP',
+      label: 'Geo-Fence: Block KP Jurisdiction',
+      action: 'DENY_SHUTDOWN',
+      enabled: true,
+      createdAt: now,
+      hitCount: 0,
+    },
+    {
+      id: 'rule-geo-ir',
+      type: 'COUNTRY',
+      value: 'IR',
+      label: 'Geo-Fence: Block IR Jurisdiction',
+      action: 'DENY_SHUTDOWN',
+      enabled: true,
+      createdAt: now,
+      hitCount: 0,
+    },
+    {
+      id: 'rule-cidr-tor',
+      type: 'IP_OR_CIDR',
+      value: '185.220.101.0/24',
+      label: 'Block Known Rogue Exit Subnet',
+      action: 'DENY_SHUTDOWN',
+      enabled: true,
+      createdAt: now,
+      hitCount: 0,
+    },
+    {
+      id: 'rule-device-revoked',
+      type: 'DEVICE_ID',
+      value: 'ROGUE-UNIT-09',
+      label: 'Revoked Hardware Token',
+      action: 'DENY_SHUTDOWN',
+      enabled: true,
+      createdAt: now,
+      hitCount: 0,
+    },
+  ];
+}
+
+export class EncryptedVaultStore {
+  private readonly aesKey: Buffer;
+  private readonly keySource: 'ENV_VEKLOM_MASTER_KEY' | 'EPHEMERAL_IN_MEMORY_KEY';
+  private data: PersistedVaultData;
+  private lastEnvelope: EncryptedEnvelope | null = null;
+  private lastEncryptedAt: string = new Date().toISOString();
+
+  constructor() {
+    if (process.env.VEKLOM_MASTER_KEY && process.env.VEKLOM_MASTER_KEY.trim().length > 0) {
+      this.aesKey = deriveAes256Key(process.env.VEKLOM_MASTER_KEY.trim());
+      this.keySource = 'ENV_VEKLOM_MASTER_KEY';
+    } else {
+      this.aesKey = deriveAes256Key(crypto.randomBytes(32));
+      this.keySource = 'EPHEMERAL_IN_MEMORY_KEY';
+    }
+
+    this.data = this.loadOrInit();
+  }
+
+  private ensureSafeVaultPath(): string {
+    const resolved = path.resolve(VAULT_FILE);
+    if (!resolved.startsWith(DATA_DIR + path.sep)) {
+      throw new Error('Vault path escaped confined data directory');
+    }
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+    }
+    return resolved;
+  }
+
+  private loadOrInit(): PersistedVaultData {
+    const targetPath = this.ensureSafeVaultPath();
+    if (this.keySource === 'ENV_VEKLOM_MASTER_KEY' && fs.existsSync(targetPath)) {
+      try {
+        const raw = fs.readFileSync(targetPath, 'utf8');
+        const envelope = JSON.parse(raw) as EncryptedEnvelope;
+        const decrypted = decryptAes256Gcm(envelope, this.aesKey);
+        const parsed = JSON.parse(decrypted) as PersistedVaultData;
+        if (!Array.isArray(parsed.firewallRules)) {
+          parsed.firewallRules = createDefaultFirewallRules();
+        }
+        if (!Array.isArray(parsed.accessLog)) {
+          parsed.accessLog = [];
+        }
+        this.lastEnvelope = envelope;
+        return parsed;
+      } catch {
+        // Key rotated or corrupted file: start fresh encrypted vault cleanly
+      }
+    }
+
+    const fresh: PersistedVaultData = {
+      identity: generateHybridIdentity(),
+      epoch: 42,
+      blocks: [],
+      neutralizedContacts: [],
+      pagerDutyAlerts: [],
+      users: [],
+      adminClaimed: false,
+      firewallRules: createDefaultFirewallRules(),
+      accessLog: [],
+    };
+    this.data = fresh;
+    this.persist();
+    return fresh;
+  }
+
+  public getState(): PersistedVaultData {
+    return this.data;
+  }
+
+  public persist(): void {
+    const targetPath = this.ensureSafeVaultPath();
+    const serialized = JSON.stringify(this.data);
+    const envelope = encryptAes256Gcm(serialized, this.aesKey);
+    this.lastEnvelope = envelope;
+    this.lastEncryptedAt = new Date().toISOString();
+    fs.writeFileSync(targetPath, JSON.stringify(envelope, null, 2), { mode: 0o600 });
+  }
+
+  public getMetadata(): VaultStatusMetadata {
+    const env = this.lastEnvelope;
+    const encryptedBytes = env ? Buffer.byteLength(env.ciphertextHex, 'utf8') / 2 : 0;
+    return {
+      cipher: 'AES-256-GCM',
+      kdf: 'HKDF-SHA256',
+      encryptedBytes: Math.round(encryptedBytes),
+      ivHexPreview: env ? env.ivHex : '000000000000000000000000',
+      authTagHexPreview: env ? env.authTagHex : '00000000000000000000000000000000',
+      ciphertextPreview: env ? `${env.ciphertextHex.slice(0, 64)}...` : '',
+      recordCount:
+        this.data.blocks.length +
+        this.data.neutralizedContacts.length +
+        this.data.pagerDutyAlerts.length +
+        this.data.users.length,
+      lastEncryptedAt: this.lastEncryptedAt,
+      keySource: this.keySource,
+    };
+  }
+}

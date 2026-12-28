@@ -29,6 +29,7 @@ export interface StoredUserRecord {
 }
 
 export interface PersistedVaultData {
+  revision?: number;
   identity: HybridIdentity;
   epoch: number;
   blocks: GnomledgerBlock[];
@@ -105,6 +106,7 @@ export class EncryptedVaultStore {
   private readonly aesKey: Buffer;
   private readonly keySource: 'ENV_VEKLOM_MASTER_KEY' | 'EPHEMERAL_IN_MEMORY_KEY';
   private data: PersistedVaultData;
+  private loadedRevision = 0;
   private lastEnvelope: EncryptedEnvelope | null = null;
   private lastEncryptedAt: string = new Date().toISOString();
 
@@ -121,19 +123,26 @@ export class EncryptedVaultStore {
   }
 
   private ensureSafeVaultPath(): string {
-    const resolved = path.resolve(VAULT_FILE);
-    if (!resolved.startsWith(DATA_DIR + path.sep)) {
+    const dataDir = path.resolve(process.cwd(), 'data');
+    const vaultFile = path.resolve(dataDir, 'veklom-vault.enc.json');
+    const resolved = path.resolve(vaultFile);
+    if (!resolved.startsWith(dataDir + path.sep)) {
       throw new Error('Vault path escaped confined data directory');
     }
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
     }
     return resolved;
   }
 
   private loadOrInit(): PersistedVaultData {
     const targetPath = this.ensureSafeVaultPath();
-    if (this.keySource === 'ENV_VEKLOM_MASTER_KEY' && fs.existsSync(targetPath)) {
+    if (fs.existsSync(targetPath)) {
+      if (this.keySource === 'EPHEMERAL_IN_MEMORY_KEY') {
+        throw new Error(
+          'VAULT_LOAD_REFUSED_MISSING_KEY: Existing vault file found, but VEKLOM_MASTER_KEY is not set. Refusing to overwrite existing vault.',
+        );
+      }
       try {
         const raw = fs.readFileSync(targetPath, 'utf8');
         const envelope = JSON.parse(raw) as EncryptedEnvelope;
@@ -145,14 +154,20 @@ export class EncryptedVaultStore {
         if (!Array.isArray(parsed.accessLog)) {
           parsed.accessLog = [];
         }
+        this.loadedRevision = typeof parsed.revision === 'number' && Number.isInteger(parsed.revision) ? parsed.revision : 0;
+        parsed.revision = this.loadedRevision;
         this.lastEnvelope = envelope;
         return parsed;
-      } catch {
-        // Key rotated or corrupted file: start fresh encrypted vault cleanly
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        throw new Error(
+          `VAULT_LOAD_FAILED_PRESERVED: Existing vault file could not be decrypted or parsed (${msg}). Original file preserved.`,
+        );
       }
     }
 
     const fresh: PersistedVaultData = {
+      revision: 0,
       identity: generateHybridIdentity(),
       epoch: 42,
       blocks: [],
@@ -164,6 +179,7 @@ export class EncryptedVaultStore {
       accessLog: [],
     };
     this.data = fresh;
+    this.loadedRevision = 0;
     this.persist();
     return fresh;
   }
@@ -174,11 +190,35 @@ export class EncryptedVaultStore {
 
   public persist(): void {
     const targetPath = this.ensureSafeVaultPath();
+    if (fs.existsSync(targetPath)) {
+      const diskRaw = fs.readFileSync(targetPath, 'utf8');
+      const diskEnv = JSON.parse(diskRaw) as EncryptedEnvelope;
+      const diskDec = decryptAes256Gcm(diskEnv, this.aesKey);
+      const diskData = JSON.parse(diskDec) as PersistedVaultData;
+      const diskRev = typeof diskData.revision === 'number' && Number.isInteger(diskData.revision) ? diskData.revision : 0;
+      if (diskRev > this.loadedRevision) {
+        throw new Error(
+          `VAULT_STALE_WRITE_REJECTED: On-disk revision (${diskRev}) is newer than loaded revision (${this.loadedRevision}). Refusing to overwrite committed state.`,
+        );
+      }
+    }
+
+    const nextRevision = this.loadedRevision + 1;
+    this.data.revision = nextRevision;
     const serialized = JSON.stringify(this.data);
     const envelope = encryptAes256Gcm(serialized, this.aesKey);
+    const tmpPath = `${targetPath}.tmp.${process.pid}.${Date.now()}`;
+    const fd = fs.openSync(tmpPath, 'w', 0o600);
+    try {
+      fs.writeSync(fd, JSON.stringify(envelope, null, 2));
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(tmpPath, targetPath);
+    this.loadedRevision = nextRevision;
     this.lastEnvelope = envelope;
     this.lastEncryptedAt = new Date().toISOString();
-    fs.writeFileSync(targetPath, JSON.stringify(envelope, null, 2), { mode: 0o600 });
   }
 
   public getMetadata(): VaultStatusMetadata {

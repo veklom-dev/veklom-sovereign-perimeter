@@ -153,6 +153,7 @@
             <button class="sim-btn dome-btn" type="button" data-vec="replay" style="padding:10px 12px;font-size:13px;">Launch Nonce Replay Attack</button>
             <button class="sim-btn dome-btn" type="button" data-vec="forged" style="padding:10px 12px;font-size:13px;">Launch Forged Attestation (TPM)</button>
             <button class="sim-btn dome-btn" type="button" data-vec="sigkill" style="padding:10px 12px;font-size:13px;">Inject SIGKILL Crash After Effect</button>
+            <button id="liveProofBtn" type="button" style="padding:10px 12px;font-size:13px;font-weight:700;border-radius:9px;border:1px solid rgba(34,197,94,0.55);background:rgba(34,197,94,0.14);color:#86efac;cursor:pointer;">Pull Live Backend Proof (box.veklom.com)</button>
             <button id="estopBtn" type="button" style="padding:10px 12px;font-size:13px;font-weight:700;border-radius:9px;border:1px solid rgba(239,68,68,0.55);background:rgba(239,68,68,0.16);color:#fca5a5;cursor:pointer;">Toggle E-STOP (HTTP 423)</button>
           </div>
           <div id="domeFeed" style="background:#04060b;border:1px solid var(--border);border-radius:8px;padding:10px;font-family:ui-monospace,monospace;font-size:11px;color:#cbd5e1;height:110px;overflow-y:auto;line-height:1.5;">
@@ -369,6 +370,31 @@
       estop = !estop;
       addLog(estop ? "[423] Human E-STOP engaged — all rings locked." : "[200] E-STOP cleared — Dome armed.", estop ? "#fca5a5" : "#86efac");
     });
+
+    async function pullLiveBackendProof() {
+      const btn = document.getElementById("liveProofBtn");
+      btn.textContent = "Querying live backend...";
+      const t0 = performance.now();
+      try {
+        const [rtRes, keyRes] = await Promise.all([
+          fetch("https://box.veklom.com/api/security/redteam-report"),
+          fetch("https://box.veklom.com/api/unified/public-key")
+        ]);
+        const ms = Math.round(performance.now() - t0);
+        if (!rtRes.ok || !keyRes.ok) throw new Error("HTTP " + rtRes.status + "/" + keyRes.status);
+        const rt = await rtRes.json();
+        const key = await keyRes.json();
+        const keyId = key.keyId || key.key_id || "ed25519";
+        addLog(`[LIVE 200 · ${ms}ms] redteam ${rt.hostileBlocked}/${rt.hostileCount} blocked · ${rt.benignAllowed}/${rt.benignCount} benign`, "#22c55e");
+        addLog(`[LIVE KEY] ${key.algorithm || "Ed25519"} · ${keyId}`, "#38bdf8");
+        fireProbe("valid");
+      } catch (err) {
+        addLog(`[LOCAL_SIM] Live CORS/network unavailable (${err.message || err})`, "#f59e0b");
+      } finally {
+        btn.textContent = "Pull Live Backend Proof (box.veklom.com)";
+      }
+    }
+    document.getElementById("liveProofBtn").addEventListener("click", pullLiveBackendProof);
   </script>
 </body>
 </html>

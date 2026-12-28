@@ -140,18 +140,20 @@
     </section>
 
     <section>
-      <h2 data-i18n="simTitle">Try the Fail-Closed Boundary Yourself</h2>
-      <p class="sub" data-i18n="simSub">Click any action below to inspect the exact contract behavior modeled on adversarialGate.ts and RCPT-1427, then launch the full studio inside Agent In A Box.</p>
+      <h2 data-i18n="simTitle">Interactive 5-Plane Cyber-Physical Defense Dome Demo</h2>
+      <p class="sub" data-i18n="simSub">No typing, no setup. Click any scenario below to watch the live Dome rings intercept or allow the action — powered by VEKLOM's zero-input demo engine.</p>
       <div class="demo-box">
         <div class="demo-actions">
+          <canvas id="domeCanvas" width="320" height="220" style="width:100%;height:auto;border-radius:10px;background:#05070b;border:1px solid var(--border);margin-bottom:6px;"></canvas>
           <button class="sim-btn" type="button" data-case="valid" data-i18n="simValid">1. Run Valid Signed Action (fresh nonce)</button>
           <button class="sim-btn" type="button" data-case="replay" data-i18n="simReplay">2. Replay Same Nonce (duplicate attack)</button>
           <button class="sim-btn" type="button" data-case="forged" data-i18n="simForged">3. Submit Forged Hardware Attestation</button>
+          <button class="sim-btn" type="button" data-case="sigkill" data-i18n="simSigkill">4. Inject SIGKILL Crash After Effect</button>
         </div>
         <div class="sim-out" id="simOutput">
-          <div><span class="badge b-ok" id="simBadge">READY</span></div>
-          <pre id="simJson" style="white-space:pre-wrap;color:#cbd5e1;">Select an action on the left to inspect the exact HTTP status and fail-closed rule decision.</pre>
-          <div style="font-size:11px;color:#64748b;" data-i18n="simNote">Browser contract simulation — live source in GitHub repo (adversarialGate.ts / rcpt1427).</div>
+          <div><span class="badge b-ok" id="simBadge">DOME ARMED · READY</span></div>
+          <pre id="simJson" style="white-space:pre-wrap;color:#cbd5e1;">Select a scenario on the left to watch all 5 concentric defense planes respond live.</pre>
+          <div style="font-size:11px;color:#64748b;" data-i18n="simNote">Interactive Dome contract simulation — real source &amp; CI logs on GitHub (adversarialGate.ts / rcpt1427).</div>
         </div>
       </div>
     </section>
@@ -198,12 +200,13 @@
         c2Body: "Forged hardware attestations (422), expired leases (403), and replayed nonces (423) are rejected before side effects touch disk or money.",
         c3Title: "Crash-Safe Atomic WAL (RCPT-1427)",
         c3Body: "Exclusive nonce reservation + INTENT-before-effect logging. 60 real SIGKILL iterations: 0 duplicate effects, 0 orphan commits.",
-        simTitle: "Try the Fail-Closed Boundary Yourself",
-        simSub: "Click any action below to inspect the exact contract behavior modeled on adversarialGate.ts and RCPT-1427, then launch the full studio inside Agent In A Box.",
+        simTitle: "Interactive 5-Plane Cyber-Physical Defense Dome Demo",
+        simSub: "No typing, no setup. Click any scenario below to watch the live Dome rings intercept or allow the action — powered by VEKLOM's zero-input demo engine.",
         simValid: "1. Run Valid Signed Action (fresh nonce)",
         simReplay: "2. Replay Same Nonce (duplicate attack)",
         simForged: "3. Submit Forged Hardware Attestation",
-        simNote: "Browser contract simulation — live source in GitHub repo (adversarialGate.ts / rcpt1427).",
+        simSigkill: "4. Inject SIGKILL Crash After Effect",
+        simNote: "Interactive Dome contract simulation — real source & CI logs on GitHub (adversarialGate.ts / rcpt1427).",
         trustTitle: "Honest Assurance Status (VERIFIED vs. EXTERNAL_GATE)",
         trustSub: "Canadian federally incorporated · Bilingual en-CA / fr-CA · Law 25 ready · We publish what is proven AND what still requires hardware.",
         thLayer: "Layer", thStatus: "Status", thProof: "Evidence / Boundary",
@@ -223,12 +226,13 @@
         c2Body: "Les attestations falsifiées (422), baux expirés (403) et nonces rejoués (423) sont bloqués avant tout effet sur disque ou paiement.",
         c3Title: "Journal d'audit atomique WAL (RCPT-1427)",
         c3Body: "Réservation exclusive de nonce + journalisation INTENT avant l'effet. 60 itérations SIGKILL : 0 doublon, 0 engagement orphelin.",
-        simTitle: "Testez la barrière d'échec fermé",
-        simSub: "Cliquez sur une action ci-dessous pour voir la réponse exacte du contrat (adversarialGate.ts / RCPT-1427), puis ouvrez Agent In A Box.",
+        simTitle: "Démo interactive du Dôme de défense cyber-physique (5 plans)",
+        simSub: "Aucune saisie, aucune configuration. Cliquez sur un scénario pour voir les anneaux du Dôme bloquer ou autoriser l'action en direct.",
         simValid: "1. Exécuter une action signée valide (nonce neuf)",
         simReplay: "2. Rejouer le même nonce (attaque par doublon)",
         simForged: "3. Soumettre une attestation matérielle falsifiée",
-        simNote: "Simulation de contrat navigateur — code source réel sur GitHub (adversarialGate.ts / rcpt1427).",
+        simSigkill: "4. Injecter un arrêt SIGKILL après l'effet",
+        simNote: "Simulation interactive du Dôme — code source et journaux CI réels sur GitHub (adversarialGate.ts / rcpt1427).",
         trustTitle: "État d'assurance honnête (VERIFIED vs EXTERNAL_GATE)",
         trustSub: "Société fédérale canadienne · Bilingue fr-CA / en-CA · Prêt pour la Loi 25 · Nous publions ce qui est prouvé ET ce qui exige du matériel.",
         thLayer: "Couche", thStatus: "État", thProof: "Preuve / Limite",
@@ -238,18 +242,59 @@
 
     const CASES = {
       valid: {
-        badge: "HTTP 200 · ALLOW_COMMITTED", cls: "b-ok",
+        badge: "HTTP 200 · ALLOW_COMMITTED", cls: "b-ok", ring: -1, color: "#22c55e",
         json: { ok: true, httpStatus: 200, rule: "ALLOW_VERIFIED", walState: "INTENT -> COMMITTED", duplicateEffects: 0, hardwareOriginAttested: false }
       },
       replay: {
-        badge: "HTTP 423 · REPLAY_BLOCKED", cls: "b-block",
+        badge: "HTTP 423 · REPLAY_BLOCKED", cls: "b-block", ring: 1, color: "#ef4444",
         json: { ok: false, httpStatus: 423, error: "PERMIT_REPLAY_LOCKED", rule: "R-1425-G3 / O_CREAT|O_EXCL", duplicateEffects: 0 }
       },
       forged: {
-        badge: "HTTP 422 · FAIL_CLOSED", cls: "b-block",
+        badge: "HTTP 422 · FAIL_CLOSED", cls: "b-block", ring: 4, color: "#ef4444",
         json: { ok: false, httpStatus: 422, overallValid: false, signatureValid: true, hardwareOriginAttested: true, attestationVerified: false, reason: "Supplied hardware_origin_attestation could not be independently verified (fail-closed)." }
+      },
+      sigkill: {
+        badge: "RECOVERED · 0 DUPES", cls: "b-gate", ring: 2, color: "#f59e0b",
+        json: { injectedSignal: "SIGKILL", walRecovery: "INDETERMINATE_LOCKED", retryAttempt: "DENY_ATOMIC_NONCE_ALREADY_RESERVED", duplicateEffects: 0, orphanCommits: 0 }
       }
     };
+
+    const canvas = document.getElementById("domeCanvas");
+    const ctx = canvas.getContext("2d");
+    const RING_LABELS = ["P1 Edge", "P2 Kernel/WAL", "P3 MicroVM", "P4 Air-Gap", "P5 PQC/Attest"];
+    let activeCase = null;
+    let pulse = 0;
+
+    function drawDome() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2;
+      const cy = canvas.height - 22;
+      pulse = (pulse + 0.04) % (Math.PI * 2);
+      for (let i = 4; i >= 0; i--) {
+        const r = 34 + (4 - i) * 30;
+        const isHit = activeCase && activeCase.ring === i;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, Math.PI, 0, false);
+        ctx.lineWidth = isHit ? 4.5 : 2;
+        ctx.strokeStyle = isHit
+          ? activeCase.color
+          : activeCase && activeCase.ring === -1
+            ? "rgba(34,197,94,0.65)"
+            : "rgba(56,189,248,0.35)";
+        ctx.stroke();
+        ctx.fillStyle = isHit ? activeCase.color : "#64748b";
+        ctx.font = "10px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(RING_LABELS[i], cx, cy - r + 13);
+      }
+      // Core dot
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8 + Math.sin(pulse) * 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = activeCase ? activeCase.color : "#38bdf8";
+      ctx.fill();
+      requestAnimationFrame(drawDome);
+    }
+    drawDome();
 
     let lang = "en-CA";
     document.getElementById("langToggle").addEventListener("click", () => {
@@ -265,6 +310,7 @@
     document.querySelectorAll(".sim-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const c = CASES[btn.getAttribute("data-case")];
+        activeCase = c;
         const badge = document.getElementById("simBadge");
         badge.className = "badge " + c.cls;
         badge.textContent = c.badge;

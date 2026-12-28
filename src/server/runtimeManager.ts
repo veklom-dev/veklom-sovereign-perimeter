@@ -272,7 +272,7 @@ export class VeklomRuntimeManager {
       fre902Compliant: true,
     };
 
-    state.blocks = [...state.blocks, block].slice(-120);
+    state.blocks.push(block);
     if (input.intruder) {
       const contactWithBlock: IntruderContact = { ...input.intruder, blockNumber };
       state.neutralizedContacts = [contactWithBlock, ...state.neutralizedContacts].slice(0, 50);

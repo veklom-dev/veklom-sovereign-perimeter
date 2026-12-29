@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Activity, Cpu, Download, RefreshCw } from 'lucide-react';
+import { VeklomActivityCue } from '../kit/VeklomActivityCue';
 import type { PerimeterSnapshot, TelemetryPoint } from '../types/veklom';
 
 interface TelemetryViewProps {
@@ -219,7 +220,11 @@ export function TelemetryView({ snapshot, history }: TelemetryViewProps) {
             disabled={refreshingProm}
             className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshingProm ? 'animate-spin' : ''}`} aria-hidden="true" />
+            {refreshingProm ? (
+              <VeklomActivityCue kind="transport" condition="active" size={14} showCaption={false} />
+            ) : (
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
             Refresh Scrape
           </button>
         </div>

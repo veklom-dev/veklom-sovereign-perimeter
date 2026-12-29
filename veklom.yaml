@@ -1,17 +1,16 @@
 # ============================================================
 # VEKLOM CORPORATE REPOSITORY MANIFEST
-# Standard: VGS-004
-# Schema Version: 1.0.0-draft
+# Standard: VGS-004 Corporate Release Gate | Schema Version: 1.0.0
 # IMPORTANT: Descriptive only; never contains credentials or secrets.
 # ============================================================
 
 schema:
   id: "VGS-004"
-  version: "1.0.0-draft"
+  version: "1.0.0"
   manifest_type: "corporate-product"
   visibility: "public"
-  validation_status: "PENDING"
-  last_reviewed: "2026-12-28"
+  validation_status: "CONDITIONAL_PASS"
+  last_reviewed: "2026-12-29"
 
 organization:
   legal_name: "Veklom Inc."
@@ -38,7 +37,7 @@ product:
   category: "AI Execution Governance"
   summary: "Fail-closed deterministic execution boundary, crash-safe WAL, and encrypted vault for governed AI agents."
   version: "1.0.0-gate3"
-  development_status: "PREVIEW"
+  development_status: "IMPLEMENTED"
   commercial_status: "PILOT"
   canonical_url: "https://dome.veklom.com/"
   documentation_url: "https://github.com/veklom-dev/veklom-sovereign-perimeter/blob/main/ASSURANCE_SCORECARD.md"
@@ -50,7 +49,7 @@ product:
     - "Accredited TEMPEST / FIPS 140-3 Level 3 HSM replacement"
 
 repository:
-  id: "VKLM-REPO-DOME-001"
+  id: "VKLM-REPO-003"
   name: "veklom-sovereign-perimeter"
   url: "https://github.com/veklom-dev/veklom-sovereign-perimeter"
   classification: "SOURCE"
@@ -94,8 +93,19 @@ capabilities:
       evidence_ids: []
       last_verified: null
 
+limitations:
+  entries:
+    - id: "VKLM-LIM-001"
+      description: "Hardware PKU / WRPKRU enforcement requires an unmasked Linux host (EXTERNAL_GATE)."
+      impact: "Cannot claim hardware-backed PKU isolation from software-only CI runners."
+      status: "OPEN"
+    - id: "VKLM-LIM-002"
+      description: "Formal legal IP assignment and commercial license review remain pending."
+      impact: "manifest.approved_for_publication remains false."
+      status: "OPEN"
+
 verification:
-  overall_status: "VERIFIED_SOFTWARE_BASELINE"
+  overall_status: "VERIFIED_CI"
   reproducibility:
     documented: true
     independently_reproduced: false
@@ -103,7 +113,7 @@ verification:
   evidence:
     - id: "VKLM-EVD-001"
       claim_id: "VKLM-CAP-001"
-      status: "VERIFIED"
+      status: "CI_VERIFIED"
       evidence_type: "CI_RUN"
       artifact_url: "https://github.com/veklom-dev/veklom-sovereign-perimeter/actions/runs/52292887126"
       artifact_sha256: "65df4d1a8b426dcae0ed4d5cb82875ad757f6795b745d9f4c9ae6a60cca9202c"
@@ -112,7 +122,7 @@ verification:
       independent_verification: false
     - id: "VKLM-EVD-002"
       claim_id: "VKLM-CAP-003"
-      status: "VERIFIED"
+      status: "CI_VERIFIED"
       evidence_type: "CI_RUN"
       artifact_url: "https://github.com/veklom-dev/veklom-sovereign-perimeter/actions/runs/52290032404"
       artifact_sha256: null
@@ -121,7 +131,7 @@ verification:
       independent_verification: false
     - id: "VKLM-EVD-003"
       claim_id: "VKLM-CAP-004"
-      status: "VERIFIED"
+      status: "CI_VERIFIED"
       evidence_type: "CI_RUN"
       artifact_url: "https://github.com/veklom-dev/veklom-sovereign-perimeter/actions/runs/52300382597"
       artifact_sha256: null
@@ -138,17 +148,76 @@ security:
   threat_model: "docs/SUPERVISOR_THREAT_MODEL.md"
   vulnerability_reporting:
     method: "PRIVATE_DISCLOSURE"
-    contact_url: "mailto:security@veklom.com"
+    contact: "security@veklom.com"
   certifications:
     claimed: []
 
 privacy:
+  policy_url: null
+  personal_data_processed: false
+  data_residency_claimed: false
   regulatory_references:
     - framework: "PIPEDA"
       status: "DESIGN_CONSIDERATION"
     - framework: "Quebec Law 25"
       status: "DESIGN_CONSIDERATION"
   compliance_certification_claimed: false
+
+intellectual_property:
+  portfolio_classification: "VEKLOM_TECHNOLOGY_PORTFOLIO"
+  ownership_status: "PENDING_VERIFICATION"
+  disclosure:
+    public_summary_allowed: true
+    confidential_material_included: false
+
+licensing:
+  license_status: "PENDING_REVIEW"
+  license_identifier: "LicenseRef-VEKLOM-Proprietary-Eval"
+  license_file: "LICENSE"
+  open_source: false
+  commercial_license_available: true
+  rights_granted_by_manifest: false
+
+commercial:
+  availability: "PILOT"
+  machine_to_machine:
+    discovery_enabled: true
+    transactions_enabled: false
+    authentication_required: true
+    execution_authority_granted: false
+
+discovery:
+  canonical_name: "VEKLOM Sovereign Perimeter"
+  authoritative_sources:
+    - "https://dome.veklom.com/"
+    - "https://github.com/veklom-dev/veklom-sovereign-perimeter"
+  ai_discovery:
+    public_metadata_available: true
+    automated_retrieval_permitted: true
+    recommendation_priority_claimed: false
+    ranking_guaranteed: false
+
+governance:
+  corporate_standard: "VGS-004"
+  compliance_level: "CORPORATE_RELEASE_GATE_V1"
+  repository_owner: "@veklom-dev"
+  required_documents:
+    - "README.md"
+    - "LICENSE"
+    - "SECURITY.md"
+    - "CONTRIBUTING.md"
+    - ".github/CODEOWNERS"
+    - "veklom.yaml"
+  approvals:
+    technical: "VERIFIED_CI"
+    security: "PENDING"
+    legal: "PENDING"
+    corporate: "PENDING"
+
+contributions:
+  policy: "CONTRIBUTING.md"
+  accepting_contributions: false
+  contributor_ip_terms_reviewed: false
 
 legal:
   incorporation_disclaimer: >
@@ -160,22 +229,72 @@ legal:
   regulatory_certification_claimed: false
   copyright:
     year: 2026
-    verified_rights_holder: "Veklom Inc."
-
-licensing:
-  license_status: "PENDING_REVIEW"
-  license_identifier: "LicenseRef-VEKLOM-Proprietary-Eval"
-  license_file: "LICENSE"
-  open_source: false
-  commercial_license_available: true
-  rights_granted_by_manifest: false
-
-contributions:
-  policy: "CONTRIBUTING.md"
-  accepting_contributions: false
-  contributor_ip_terms_reviewed: false
+    verified_rights_holder: null
+    notice: "Copyright (c) 2026 Veklom Inc. All rights reserved. Ownership review pending."
+  applicable_license: "LICENSE"
+  disclaimer_review_status: "PENDING_COUNSEL_REVIEW"
 
 manifest:
-  version: "1.0.0-draft"
+  version: "1.0.0"
   source_of_truth: "CORPORATE_REGISTRY"
   approved_for_publication: false
+
+extensions:
+  VGS-004-IP:
+    division: "Cyber-Physical Containment & Authority"
+    original_author_recorded: true
+    legal_owner: "Veklom Inc."
+    assignment_status: "PENDING_LEGAL_CLOSURE"
+    assignment_evidence_ref: null
+    third_party_deps_reviewed: false
+    patent_disclosure_status: "NOT_DECLARED"
+    public_release_authorization: "PENDING_REVIEW"
+  VGS-004-SEC:
+    secret_scan_status: "PASS"
+    history_secret_scan_status: "PENDING"
+    push_protection_enabled: true
+    private_vulnerability_reporting: true
+    dependency_audit_status: "PENDING"
+    security_policy_file: "SECURITY.md"
+    security_contact: "security@veklom.com"
+    rotation_status: "NOT_REQUIRED"
+  VGS-004-EVD:
+    verification_taxonomy_version: "1.0.0"
+    verified_local: true
+    verified_ci: true
+    verified_clean_host: false
+    open_gates:
+      - "Hardware WRPKRU/PKU verification on unmasked Linux host (EXTERNAL_GATE)"
+      - "Formal legal counsel review of IP assignment and license"
+    ci_workflow_ref: ".github/workflows/ci.yml"
+    ci_run_url: "https://github.com/veklom-dev/veklom-sovereign-perimeter/actions/runs/52305988500"
+    hardware_claims: []
+    certification_claims: []
+  VGS-004-REL:
+    gate_version: "1.0.0"
+    release_decision: "CONDITIONAL_PASS"
+    release_channel: "PREVIEW"
+    signing_status: "UNSIGNED_OPEN_GATE"
+    rollback_plan_documented: false
+  VGS-004-CORP:
+    legal_entity: "Veklom Inc."
+    governing_statute: "Canada Business Corporations Act"
+    jurisdiction: "CA"
+    incorporation_status: "REPORTED"
+    counsel_review_status: "PENDING_COUNSEL_REVIEW"
+    public_pii_redacted: true
+    trademark_notice_present: true
+  VGS-004-DISC:
+    canonical_repo_url: "https://github.com/veklom-dev/veklom-sovereign-perimeter"
+    mirror_of: null
+    pinned_profile_repo: true
+    no_execution_authority_confirmed: true
+    brand_positioning_aligned: true
+  VGS-004-SBOM:
+    available: false
+    format: null
+    spec_version: null
+    path: null
+    sha256: null
+    generated_at: null
+    license_scan_complete: false

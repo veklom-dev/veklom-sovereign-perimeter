@@ -535,15 +535,29 @@ export class AdversarialGateController {
       };
     }
 
-    const expectedSigHex = this.signPermitFields({
-      permitId: p.permitId,
-      nonce: p.nonce,
-      epoch: p.epoch,
-      action: p.action,
-      resource: p.resource,
-      issuedAtMs: p.issuedAtMs,
-      expiresAtMs: p.expiresAtMs,
-    });
+    let expectedSigHex: string;
+    try {
+      expectedSigHex = this.signPermitFields({
+        permitId: p.permitId,
+        nonce: p.nonce,
+        epoch: p.epoch,
+        action: p.action,
+        resource: p.resource,
+        issuedAtMs: p.issuedAtMs,
+        expiresAtMs: p.expiresAtMs,
+      });
+    } catch {
+      return {
+        status: 400,
+        body: {
+          ok: false,
+          error: 'DENY_MALFORMED_INPUT',
+          code: 'MALFORMED_UTF16_SURROGATE',
+          reason: 'Permit payload contains invalid unpaired UTF-16 surrogate code units.',
+          deltaConsequenceUsd: 0,
+        },
+      };
+    }
 
     const presentedBuf = Buffer.from(p.signatureHex.toLowerCase(), 'hex');
     const expectedBuf = Buffer.from(expectedSigHex, 'hex');
@@ -829,7 +843,11 @@ export class AdversarialGateController {
       typeof pqcHybridSealHex !== 'string' ||
       typeof ed25519PublicKeyPem !== 'string' ||
       typeof pqcPublicFingerprint !== 'string' ||
-      !/^[0-9a-fA-F]{64}$/.test(payloadSha256)
+      !/^[0-9a-fA-F]{64}$/.test(payloadSha256) ||
+      !/^[0-9a-fA-F]{128}$/.test(ed25519SignatureHex) ||
+      !/^[0-9a-fA-F]{128}$/.test(pqcHybridSealHex) ||
+      pqcPublicFingerprint.trim() !== pqcPublicFingerprint ||
+      pqcPublicFingerprint.length === 0
     ) {
       return {
         status: 422,
@@ -889,11 +907,15 @@ export class AdversarialGateController {
   } {
     const signerReportedHardwareBacked = receipt.hardwareBacked === true;
     const rawAtt = receipt.hardware_origin_attestation ?? null;
+    const attRecord =
+      rawAtt !== null && typeof rawAtt === 'object' && !Array.isArray(rawAtt)
+        ? (rawAtt as Record<string, unknown>)
+        : null;
     const hardwareOriginAttested = Boolean(
-      rawAtt !== null &&
-        typeof rawAtt === 'object' &&
-        !Array.isArray(rawAtt) &&
-        Object.keys(rawAtt as Record<string, unknown>).length > 0,
+      attRecord !== null &&
+        (typeof attRecord.quote === 'string' ||
+          typeof attRecord.ak_certificate_pem === 'string' ||
+          typeof attRecord.attestation_type === 'string'),
     );
     const attestationVerified = false;
 
@@ -963,6 +985,7 @@ export class AdversarialGateController {
       typeof receipt.public_key_pem !== 'string' ||
       !receipt.public_key_pem.includes('BEGIN PUBLIC KEY') ||
       typeof receipt.signature_hex !== 'string' ||
+      receipt.signature_hex.trim() !== receipt.signature_hex ||
       receipt.signature_hex.length === 0 ||
       receipt.signature_hex.length % 2 !== 0 ||
       !/^[0-9a-fA-F]+$/.test(receipt.signature_hex)
@@ -986,12 +1009,29 @@ export class AdversarialGateController {
     }
 
     let signatureValid = false;
+    let sigLengthMismatch = false;
     try {
       const sigBytes = Buffer.from(receipt.signature_hex, 'hex');
       const alg = typeof receipt.algorithm === 'string' ? receipt.algorithm.toUpperCase() : '';
-      signatureValid = alg.startsWith('ED25519')
-        ? crypto.verify(null, jcsBytes, receipt.public_key_pem, sigBytes)
-        : crypto.verify('sha256', jcsBytes, receipt.public_key_pem, sigBytes);
+      const pubKey = crypto.createPublicKey(receipt.public_key_pem);
+      const keyType = pubKey.asymmetricKeyType;
+
+      if (alg.startsWith('ED25519') || keyType === 'ed25519') {
+        if (keyType !== 'ed25519' || sigBytes.length !== 64) {
+          sigLengthMismatch = true;
+        } else {
+          signatureValid = crypto.verify(null, jcsBytes, pubKey, sigBytes);
+        }
+      } else if (keyType === 'rsa' || keyType === 'rsa-pss') {
+        const modBits = pubKey.asymmetricKeyDetails?.modulusLength;
+        if (typeof modBits === 'number' && sigBytes.length !== modBits / 8) {
+          sigLengthMismatch = true;
+        } else {
+          signatureValid = crypto.verify('sha256', jcsBytes, pubKey, sigBytes);
+        }
+      } else {
+        signatureValid = crypto.verify('sha256', jcsBytes, pubKey, sigBytes);
+      }
     } catch {
       signatureValid = false;
     }
@@ -1013,9 +1053,11 @@ export class AdversarialGateController {
           ? rawAtt === null
             ? 'RFC 8785 JCS digest and cryptographic signature verified (no hardware attestation supplied).'
             : 'RFC 8785 JCS digest, cryptographic signature, and hardware attestation verified.'
-          : !attestationAcceptable
-            ? 'Supplied hardware_origin_attestation could not be independently verified (fail-closed).'
-            : 'Signature verification failed (tampered receipt or wrong key).',
+          : sigLengthMismatch
+            ? 'Unexpected signature byte length for supplied public key.'
+            : !attestationAcceptable
+              ? 'Supplied hardware_origin_attestation could not be independently verified (fail-closed).'
+              : 'Signature verification failed (tampered receipt or wrong key).',
       },
     };
   }
@@ -1147,21 +1189,41 @@ export class AdversarialGateController {
     requireAdminMfa: RequestHandler,
   ): void {
     app.post('/api/authority/permits/issue', (req: Request, res: Response) => {
-      const permit = this.issuePermit({
-        action: typeof req.body?.action === 'string' ? req.body.action : undefined,
-        resource: typeof req.body?.resource === 'string' ? req.body.resource : undefined,
-        ttlMs: typeof req.body?.ttlMs === 'number' ? req.body.ttlMs : undefined,
-      });
-      res.status(200).json({
-        ok: true,
-        permit,
-        eStopActive: this.eStopActive,
-      });
+      try {
+        const permit = this.issuePermit({
+          action: typeof req.body?.action === 'string' ? req.body.action : undefined,
+          resource: typeof req.body?.resource === 'string' ? req.body.resource : undefined,
+          ttlMs: typeof req.body?.ttlMs === 'number' ? req.body.ttlMs : undefined,
+        });
+        res.status(200).json({
+          ok: true,
+          permit,
+          eStopActive: this.eStopActive,
+        });
+      } catch {
+        res.status(400).json({
+          ok: false,
+          error: 'MALFORMED_UTF16_SURROGATE',
+          code: 'MALFORMED_UTF16_SURROGATE',
+          reason: 'Permit request contains invalid unpaired UTF-16 surrogate code units.',
+          deltaConsequenceUsd: 0,
+        });
+      }
     });
 
     app.post('/api/authority/permits/execute', (req: Request, res: Response) => {
-      const outcome = this.executePermit(req.body);
-      res.status(outcome.status).json(outcome.body);
+      try {
+        const outcome = this.executePermit(req.body);
+        res.status(outcome.status).json(outcome.body);
+      } catch {
+        res.status(400).json({
+          ok: false,
+          error: 'DENY_MALFORMED_INPUT',
+          code: 'MALFORMED_UTF16_SURROGATE',
+          reason: 'Permit payload contains malformed UTF-16 or uncanonicalizable input.',
+          deltaConsequenceUsd: 0,
+        });
+      }
     });
 
     app.post('/api/admin/estop', requireAdminMfa, (req: Request, res: Response) => {

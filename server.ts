@@ -17,7 +17,7 @@ import {
 import { AdversarialGateController } from './src/server/adversarialGate';
 import { VeklomRuntimeManager } from './src/server/runtimeManager';
 
-const PORT = process.env.PORT ? Number(process.env.PORT) : 8400;
+const PORT = process.env.PORT ? Number(process.env.PORT) : 8600;
 const SESSION_SECRET =
   process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16
     ? process.env.SESSION_SECRET.trim()

@@ -36,10 +36,19 @@
 
 Corporate identity verification:
 - Legal name: **Veklom Inc.**
-- Corporation ID: **`18464669`** (CBCA Request ID `21675841`, CRA BN `731336178 RC0001`)
+- Corporation ID: **`CBCA #1846466-9`** (CBCA Request ID `21675841`)
 - Verification date: `2026-12-28`
 
 *Corporate identity does not establish ownership of every asset contained in this repository.*
+
+### Verification Status & Open Gates
+
+| Surface | Status | Scope |
+|---|---|---|
+| TypeScript check, test suite & production build | `VERIFIED_LOCAL` | Reproducible via `npm run lint`, `npm test`, `npm run build` |
+| Hosted CI workflows | `CI_CONFIGURED` | `.github/workflows/ci.yml` and `.github/workflows/vgs-004.yml` |
+| Hardware `WRPKRU` / PKU enforcement | `OPEN_HARDWARE_GATE` | Marked `EXTERNAL_GATE` until verified on an unmasked Linux host |
+| Legal IP & commercial license review | `OPEN_LEGAL_GATE` | `approved_for_publication: false` in `veklom.yaml` pending counsel sign-off |
 
 ---
 

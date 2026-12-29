@@ -8,3 +8,4 @@ coverage/
 !.env.example
 
 .veklom-artifacts/
+.wrangler/

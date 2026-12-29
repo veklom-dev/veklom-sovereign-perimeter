@@ -21,7 +21,7 @@ organization:
   governing_statute: "Canada Business Corporations Act"
   incorporation:
     status: "INCORPORATED"
-    corporation_number: "18464669"
+    corporation_number: "1846466-9"
     verification_status: "REPORTED"
     evidence_reference: "CBCA Request ID 21675841"
   website: "https://veklom.com"
@@ -134,10 +134,11 @@ verification:
     last_successful_run: "https://github.com/veklom-dev/veklom-sovereign-perimeter/actions/runs/52305988500"
 
 security:
+  policy: "SECURITY.md"
   threat_model: "docs/SUPERVISOR_THREAT_MODEL.md"
   vulnerability_reporting:
     method: "PRIVATE_DISCLOSURE"
-    contact_url: "mailto:anthony@veklom.com"
+    contact_url: "mailto:security@veklom.com"
   certifications:
     claimed: []
 
@@ -160,3 +161,21 @@ legal:
   copyright:
     year: 2026
     verified_rights_holder: "Veklom Inc."
+
+licensing:
+  license_status: "PENDING_REVIEW"
+  license_identifier: "LicenseRef-VEKLOM-Proprietary-Eval"
+  license_file: "LICENSE"
+  open_source: false
+  commercial_license_available: true
+  rights_granted_by_manifest: false
+
+contributions:
+  policy: "CONTRIBUTING.md"
+  accepting_contributions: false
+  contributor_ip_terms_reviewed: false
+
+manifest:
+  version: "1.0.0-draft"
+  source_of_truth: "CORPORATE_REGISTRY"
+  approved_for_publication: false
